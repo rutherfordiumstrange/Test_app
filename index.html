@@ -1,107 +1,183 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Oil change booking</title>
+<!doctype html><html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moy almashtirish</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:light;--bg:#e9edf0;--card:#fff;--ink:#14222e;--dim:#5a6b78;--oil:#f2b705;--on:#14222e}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101a22;--card:#1b2a35;--ink:#eaf0f4;--dim:#9db0be}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:440px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
-h1{font-size:22px;margin:0}h2{font-size:17px;margin:22px 0 8px}p{margin:6px 0;color:var(--dim)}
-.box{background:var(--card);border-radius:8px;padding:12px;margin-top:8px}
-input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--dim);border-radius:8px;padding:11px;width:100%;margin-top:8px}
-label.s{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:6px 0}label.s input{width:20px;height:20px;margin:0}label.s span{flex:1}
-button{background:var(--oil);border-color:var(--oil);color:var(--on);font-weight:700}
-.stick{height:14px;border-radius:7px;background:var(--bg);overflow:hidden;margin-top:8px}.stick i{display:block;height:100%;background:var(--oil)}
-a{color:inherit}#msg{font-weight:600;color:var(--ink)}
-</style></head><body><main>
-<h1 id="name"></h1><p id="demo"></p>
-<h2>My car</h2><div id="cars"></div><div class="box">Cashback earned: <b id="cash"></b></div>
-<h2>Book a visit</h2><div class="box" id="services"></div>
-<input id="date" type="date" aria-label="Date"><select id="mech" aria-label="Mechanic"></select><select id="time" aria-label="Time"></select>
-<input id="car" placeholder="Car model, e.g. Chevrolet Cobalt" maxlength="60"><input id="plate" placeholder="Plate number" maxlength="20"><input id="phone" type="tel" placeholder="Phone number" maxlength="20">
-<button id="go">Book visit</button><p id="msg" role="status"></p>
-<h2>My bookings</h2><div id="list"></div>
-<h2>Where we are</h2><div class="box" id="where"></div>
-</main><script>
+:root{color-scheme:light;--bg:#fff;--soft:#f0f2f4;--ink:#000;--line:#4a4f55;--acc:#ffc400}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0e10;--soft:#1c2024;--ink:#fff;--line:#aab2ba}}
+html{font-size:20px}html.big{font-size:24px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:480px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
+h2{font-size:1.2rem;margin:22px 0 8px}p{margin:8px 0}
+button,input,.btn{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:56px;padding:10px;width:100%}
+button{font-weight:600;cursor:pointer}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:700;margin-top:10px}
+.main,[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000;font-weight:800}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));margin-top:8px}
+.col{display:grid;gap:8px}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.box{background:var(--soft);border-radius:10px;padding:14px;margin-top:10px}
+#top{grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px}#top button{min-height:48px;font-size:17px;padding:4px}
+label{display:block;margin-top:10px;font-weight:600}
+.stick{height:22px;border:2px solid var(--line);border-radius:11px;overflow:hidden}.stick i{display:block;height:100%;background:var(--acc)}
+</style></head><body><main><div class="grid" id="top"></div><nav id="nav"></nav><p id="msg" role="status"></p><div id="page"></div></main><script>
 // Paste your Apps Script web app URL (ends with /exec) between the quotes.
 const API = '';
-const DEFAULT = {"shop":{"name":"My Oil Shop","address":"Edit this address, Tashkent","phone":"+998 00 000 00 00","lat":41.3111,"lng":69.2797},"services":[["oil","Oil and filter change",350000],["air","Air filter",80000],["cabin","Cabin filter",90000],["brake","Brake check",60000],["coolant","Coolant top-up",50000]],"mechanics":["Mechanic 1","Mechanic 2"],"hours":[9,10,11,12,14,15,16,17],"cashback":0.05};
+const DEFAULT = {"shop":{"name":"Moy almashtirish","address":"Zarafshon, Navoiy","phone":"+998 00 000 00 00","lat":41.56617736287332,"lng":64.1952118941229},"services":[["oil",350000,["Moy va filtr almashtirish","Замена масла и фильтра","Oil and filter change"]],["air",80000,["Havo filtri","Воздушный фильтр","Air filter"]],["cabin",90000,["Salon filtri","Салонный фильтр","Cabin filter"]],["brake",60000,["Tormozni tekshirish","Проверка тормозов","Brake check"]],["coolant",50000,["Antifriz quyish","Долив антифриза","Coolant top-up"]]],"mechanics":["Usta 1","Usta 2"],"hours":[9,10,11,12,14,15,16,17],"cashback":0.05};
+const T = {
+home:['Bosh sahifa','Главная','Home'],book:['Navbat olish','Записаться','Book'],calc:['Hisoblagich','Калькулятор','Calculator'],tips:['Maslahatlar','Советы','Advice'],admin:['Admin','Админ','Admin'],
+demo:['Sinov rejimi: navbat ustaxonaga yuborilmaydi.','Демо-режим: запись не отправляется в сервис.','Demo mode: bookings are not sent to the shop.'],
+mycar:['Mening mashinam','Моя машина','My car'],nocar:['Birinchi navbatdan so‘ng mashinangiz shu yerda ko‘rinadi.','Машина появится здесь после первой записи.','Your car appears here after your first booking.'],
+left:['Moy almashtirishgacha qoldi','До замены масла осталось','Oil change due in'],over:['Moy almashtirish muddati o‘tdi','Замена масла просрочена на','Oil change overdue by'],
+wait:['Moy holatini usta kiritadi.','Состояние масла внесёт мастер.','The mechanic will add the oil status.'],
+cash:['Keshbek','Кешбэк','Cashback'],call:['Qo‘ng‘iroq qilish','Позвонить','Call us'],map:['Xaritada ko‘rish','Открыть на карте','Open map'],
+s1:['1. Xizmatni tanlang','1. Выберите услугу','1. Choose services'],s2:['2. Kunni tanlang','2. Выберите день','2. Choose a day'],s3:['3. Usta va vaqt','3. Мастер и время','3. Mechanic and time'],s4:['4. Ma’lumotlaringiz','4. Ваши данные','4. Your details'],
+car:['Mashina rusumi','Модель машины','Car model'],plate:['Davlat raqami','Гос. номер','Plate number'],phone:['Telefon raqami','Номер телефона','Phone number'],
+send:['Navbatni tasdiqlash','Подтвердить запись','Confirm booking'],need:['Xizmat, vaqt va ma’lumotlarni to‘ldiring.','Выберите услугу, время и заполните данные.','Choose a service and time, then fill in your details.'],
+ok:['Navbat olindi','Вы записаны','Booked'],sending:['Yuborilmoqda…','Отправляется…','Sending…'],nofree:['Bo‘sh vaqt yo‘q. Boshqa kunni tanlang.','Нет свободного времени. Выберите другой день.','No free times. Pick another day.'],
+mine:['Navbatlarim','Мои записи','My bookings'],none:['Hozircha yo‘q.','Пока нет.','None yet.'],
+oilc:['Moyni qachon almashtirish kerak?','Когда менять масло?','When to change oil?'],lastkm:['Oxirgi almashtirishdagi probeg, km','Пробег при прошлой замене, км','Mileage at last change, km'],nowkm:['Hozirgi probeg, km','Текущий пробег, км','Current mileage, km'],day:['Kuniga necha km yurasiz?','Сколько км в день вы ездите?','Km driven per day'],
+type:['Moy turi','Тип масла','Oil type'],min:['Mineral','Минеральное','Mineral'],semi:['Yarim sintetik','Полусинтетика','Semi-synthetic'],syn:['Sintetik','Синтетика','Synthetic'],
+count:['Hisoblash','Рассчитать','Calculate'],fill:['Barcha kataklarni to‘g‘ri to‘ldiring.','Заполните все поля правильно.','Fill in all fields correctly.'],days:['Taxminan necha kundan keyin','Примерно через, дней','Roughly in, days'],
+manual:['Bu taxminiy hisob. Mashina qo‘llanmasini ham tekshiring.','Это примерный расчёт. Сверьтесь с руководством к машине.','This is an estimate. Check your car manual too.'],
+fuel:['Yoqilg‘i sarfi','Расход топлива','Fuel use'],km:['Yurilgan masofa, km','Пройдено, км','Distance driven, km'],lit:['Sarflangan yoqilg‘i (litr yoki m³)','Израсходовано топлива (л или м³)','Fuel used (litres or m³)'],price:['1 litr yoki m³ narxi','Цена за литр или м³','Price per litre or m³'],
+per:['100 km uchun sarf','Расход на 100 км','Use per 100 km'],perc:['100 km narxi','Стоимость 100 км','Cost per 100 km'],
+done:['Bajarildi','Выполнено','Done'],cancel:['Bekor qilish','Отменить','Cancel'],sure:['Tasdiqlash uchun yana bosing','Нажмите ещё раз','Tap again to confirm'],kmnow:['Mashina probegi, km','Пробег машины, км','Car mileage, km'],
+new:['yangi','новая','new'],cancelled:['bekor qilingan','отменена','cancelled'],myid:['Sizning Telegram ID','Ваш Telegram ID','Your Telegram ID'],err:['Ulanishda xatolik. Qayta urinib ko‘ring.','Ошибка связи. Попробуйте ещё раз.','Connection failed. Try again.']};
+const TIPS = [
+[['Moy chirog‘i (qizil) yonsa','Загорелась красная лампа масла','Red oil light is on'],['Xavfsiz to‘xtang, motorni o‘chiring va moy sathini tekshiring.','Безопасно остановитесь, заглушите двигатель и проверьте уровень масла.','Stop safely, switch off the engine and check the oil level.']],
+[['Motor qizib ketsa','Двигатель перегревается','Engine overheating'],['To‘xtang va motor sovishini kuting. Issiq radiator qopqog‘ini ochmang.','Остановитесь и дайте двигателю остыть. Не открывайте горячую крышку радиатора.','Stop and let it cool. Never open a hot radiator cap.']],
+[['Har oyda tekshiring','Проверяйте раз в месяц','Check every month'],['Moy, antifriz, tormoz suyuqligi, shinalar bosimi va chiroqlar.','Масло, антифриз, тормозную жидкость, давление в шинах и фары.','Oil, coolant, brake fluid, tyre pressure and lights.']],
+[['Shinalar bosimi','Давление в шинах','Tyre pressure'],['To‘g‘ri bosim haydovchi eshigidagi yorliqda yoki qo‘llanmada yozilgan.','Нужное давление указано на наклейке у двери водителя или в руководстве.','The correct value is on the driver door sticker or in the manual.']],
+[['Qishdan oldin','Перед зимой','Before winter'],['Akkumulyator, antifriz va shinalarni tekshiring.','Проверьте аккумулятор, антифриз и шины.','Check the battery, coolant and tyres.']]];
 const tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const set = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
+let L = +get('lang') || 0, tab = 'home', ready = !API, note = '';
+let data = {config:DEFAULT, cashback:0, cars:[], bookings:[], taken:[], queue:[], admin:!API};
 const $ = id => document.getElementById(id);
-const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const money = n => Number(n).toLocaleString('en-US') + ' UZS';
-let data = {config:DEFAULT, cashback:0, cars:[], bookings:[], taken:[]}, ready = !API;
+const t = k => T[k] ? T[k][L] : k;
+const el = (tag,text,cls,fn) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (fn) e.onclick = fn; return e; };
+const box = (...a) => { const b = el('div',null,'box'); b.append(...a); return b; };
+const add = (...a) => $('page').append(...a);
+const money = n => Number(n).toLocaleString('ru-RU') + ' so‘m';
 const pad = n => String(n).padStart(2,'0');
 const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-function total(){ const t = data.config.services.filter(s => $('s_'+s[0]).checked).reduce((a,s) => a+s[2], 0); $('go').textContent = t ? 'Book visit, '+money(t) : 'Book visit'; }
-function times(){
-  const now = new Date(), d = $('date').value, keep = $('time').value;
-  $('time').textContent = '';
-  data.config.hours.filter(h => d > iso(now) || (d === iso(now) && h > now.getHours()))
-    .filter(h => !data.taken.includes(d+'|'+h+':00|'+$('mech').value))
-    .forEach(h => $('time').append(el('option', h+':00')));
-  if (!$('time').options.length) { const o = el('option','No free times, pick another day'); o.value=''; $('time').append(o); }
-  if ([...$('time').options].some(o => o.value === keep)) $('time').value = keep;
+const sel = {services:[], date:iso(new Date(Date.now()+864e5)), mechanic:DEFAULT.mechanics[0], time:''};
+const say = s => { $('msg').textContent = s; if (s) $('msg').scrollIntoView({block:'nearest'}); };
+function field(id, key, type){
+  const l = el('label', t(key)), i = el('input'); i.id = id; i.type = type || 'text'; if (type === 'number') i.inputMode = 'decimal';
+  i.value = get(id); i.maxLength = 40; i.oninput = () => set(id, i.value); l.append(i); return l;
 }
-function draw(){
-  const c = data.config;
-  $('name').textContent = c.shop.name;
-  $('demo').textContent = API ? '' : 'Demo mode: bookings are not sent to the shop yet.';
-  const on = c.services.filter(s => $('s_'+s[0]) && $('s_'+s[0]).checked).map(s => s[0]);
-  $('services').textContent = '';
-  c.services.forEach(s => { const l = el('label',null,'s'), i = el('input'); i.type='checkbox'; i.id='s_'+s[0]; i.checked=on.includes(s[0]); i.onchange=total; l.append(i, el('span',s[1]), el('b',money(s[2]))); $('services').append(l); });
-  const m = $('mech').value; $('mech').textContent=''; c.mechanics.forEach(x => $('mech').append(el('option',x))); if (m) $('mech').value = m;
-  $('cars').textContent = '';
-  data.cars.forEach(car => {
-    const b = el('div',null,'box'); b.append(el('b', car.car+', '+car.plate));
-    const km = +car.mileage, last = +car.lastOilKm, every = +car.intervalKm;
+function pick(items, on, fn, cls){
+  const g = el('div',null,cls || 'grid');
+  items.forEach(([v,label]) => { const b = el('button',label,'',() => fn(v)); b.setAttribute('aria-pressed', on(v)); g.append(b); });
+  return g;
+}
+function home(){
+  add(el('h2',t('mycar')));
+  data.cars.forEach(c => {
+    const b = box(el('b',c.car+', '+c.plate)), km = +c.mileage, last = +c.lastOilKm, every = +c.intervalKm;
     if (km && last && every) {
-      const left = last + every - km, bar = el('div',null,'stick'), fill = el('i');
-      fill.style.width = Math.max(0, Math.min(100, left/every*100))+'%'; bar.append(fill);
-      b.append(bar, el('p', left > 0 ? 'Oil change due in '+left+' km' : 'Oil change overdue by '+(-left)+' km'));
-    } else b.append(el('p','The mechanic will add the oil status after your visit.'));
-    if (car.note) b.append(el('p', car.note));
-    $('cars').append(b);
+      const left = last+every-km, bar = el('div',null,'stick'), f = el('i'); f.style.width = Math.max(0,Math.min(100,left/every*100))+'%'; bar.append(f);
+      b.append(bar, el('p', t(left>0?'left':'over')+': '+Math.abs(left)+' km'));
+    } else b.append(el('p',t('wait')));
+    if (c.note) b.append(el('p',c.note)); add(b);
   });
-  if (!data.cars.length) $('cars').append(el('p','Your car appears here after your first booking.'));
-  const last = data.cars[data.cars.length-1];
-  if (last && !$('car').value) { $('car').value = last.car; $('plate').value = last.plate; }
-  $('cash').textContent = money(data.cashback);
-  $('list').textContent = '';
-  data.bookings.forEach(b => $('list').append(el('div', b.date+' '+b.time+', '+b.mechanic+', '+money(b.total)+' ('+b.status+')','box')));
-  if (!data.bookings.length) $('list').append(el('p','No bookings yet.'));
-  const s = c.shop, map = el('a','Open in Google Maps');
-  map.href = 'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng; map.target='_blank';
+  if (!data.cars.length) add(box(el('p',t('nocar'))));
+  add(box(el('b',t('cash')+': '+money(data.cashback))), el('button',t('book'),'main',() => go('book')));
+  const s = data.config.shop, map = el('a',t('map'),'btn'), tel = el('a',t('call'),'btn');
+  map.href = 'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng; map.target = '_blank';
   map.onclick = e => { if (tg && tg.initData) { e.preventDefault(); tg.openLink(map.href); } };
-  const tel = el('a', s.phone); tel.href = 'tel:'+s.phone.replace(/\s/g,'');
-  $('where').textContent=''; $('where').append(el('p',s.address), tel, el('br'), map);
-  total(); times();
+  tel.href = 'tel:'+s.phone.replace(/\s/g,'');
+  add(el('h2',s.name), el('p',s.address), el('p',s.phone), map, tel);
+}
+function book(){
+  const c = data.config, now = new Date();
+  add(el('h2',t('s1')), pick(c.services.map(s => [s[0], s[2][L]+' · '+money(s[1])]), v => sel.services.includes(v), v => { sel.services = sel.services.includes(v) ? sel.services.filter(x => x!==v) : [...sel.services,v]; draw(); }, 'col'));
+  const days = [...Array(7)].map((_,i) => { const d = new Date(Date.now()+i*864e5); return [iso(d), pad(d.getDate())+'.'+pad(d.getMonth()+1)]; });
+  add(el('h2',t('s2')), pick(days, v => v===sel.date, v => { sel.date = v; sel.time = ''; draw(); }));
+  add(el('h2',t('s3')), pick(c.mechanics.map(m => [m,m]), v => v===sel.mechanic, v => { sel.mechanic = v; sel.time = ''; draw(); }));
+  const free = c.hours.filter(h => sel.date > iso(now) || h > now.getHours()).map(h => h+':00').filter(h => !data.taken.includes(sel.date+'|'+h+'|'+sel.mechanic));
+  add(free.length ? pick(free.map(h => [h,h]), v => v===sel.time, v => { sel.time = v; draw(); }) : el('p',t('nofree')));
+  const total = c.services.filter(s => sel.services.includes(s[0])).reduce((a,s) => a+s[1], 0);
+  const send = el('button', t('send')+(total?' · '+money(total):''), 'main', () => submit(send));
+  send.id = 'send';
+  add(el('h2',t('s4')), field('car','car'), field('plate','plate'), field('phone','phone','tel'), el('p'), send, el('h2',t('mine')));
+  data.bookings.forEach(b => add(box(el('p',b.date+' '+b.time+', '+b.mechanic), el('p',money(b.total)+' · '+t(b.status.toLowerCase())))));
+  if (!data.bookings.length) add(el('p',t('none')));
 }
 async function call(body){
   const r = await fetch(API, {method:'POST', body:JSON.stringify({...body, initData: tg ? tg.initData : ''})});
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
-$('go').onclick = async () => {
-  const q = {action:'book', date:$('date').value, time:$('time').value, mechanic:$('mech').value, car:$('car').value.trim(), plate:$('plate').value.trim(), phone:$('phone').value.trim(),
-    services: data.config.services.filter(s => $('s_'+s[0]).checked).map(s => s[0])};
-  if (!q.services.length) return $('msg').textContent = 'Choose at least one service.';
-  if (!q.time || !q.car || !q.plate || !q.phone) return $('msg').textContent = 'Choose a time and fill in car, plate and phone.';
-  if (!ready) return $('msg').textContent = 'Still connecting. Try again in a moment.';
-  $('go').disabled = true; $('msg').textContent = 'Booking…';
+async function submit(btn){
+  const q = {action:'book', ...sel, car:get('car').trim(), plate:get('plate').trim(), phone:get('phone').trim()};
+  if (!q.services.length || !q.time || !q.car || !q.plate || !q.phone) return say(t('need'));
+  if (!ready) return say(t('err'));
+  btn.disabled = true; say(t('sending'));
   try {
     if (API) data = await call(q);
     else {
-      const t = data.config.services.filter(s => q.services.includes(s[0])).reduce((a,s) => a+s[2], 0);
-      data.bookings.push({date:q.date,time:q.time,mechanic:q.mechanic,total:t,status:'demo'});
-      data.taken.push(q.date+'|'+q.time+'|'+q.mechanic);
-      data.cars = [{car:q.car, plate:q.plate}];
+      const total = data.config.services.filter(s => q.services.includes(s[0])).reduce((a,s) => a+s[1], 0);
+      const b = {id:String(Date.now()), date:q.date, time:q.time, mechanic:q.mechanic, total, status:'new', car:q.car, plate:q.plate, phone:q.phone, name:'Demo', services:data.config.services.filter(s => q.services.includes(s[0])).map(s => s[2][0]).join(', ')};
+      data.bookings.push(b); data.queue.push(b); data.taken.push(q.date+'|'+q.time+'|'+q.mechanic); data.cars = [{car:q.car,plate:q.plate}];
     }
-    draw(); $('msg').textContent = 'Booked for '+q.date+' at '+q.time+'.';
-  } catch (e) { $('msg').textContent = e.message || 'Could not reach the shop. Try again.'; }
-  $('go').disabled = false;
-};
-$('date').min = iso(new Date()); $('date').value = iso(new Date(Date.now()+864e5));
-$('date').onchange = times; $('mech').onchange = times;
+    sel.services = []; sel.time = ''; draw(); say('✅ '+t('ok')+': '+q.date+' '+q.time);
+  } catch (e) { btn.disabled = false; say(e instanceof TypeError ? t('err') : e.message); }
+}
+function calc(){
+  const num = id => Number(get(id).replace(',','.'));
+  const out = el('div'), type = +get('type') || 7000;
+  add(el('h2',t('oilc')), el('label',t('type')), pick([[5000,'min'],[7000,'semi'],[10000,'syn']].map(([v,k]) => [v,t(k)+' · '+v+' km']), v => v===type, v => { set('type',v); draw(); }, 'col'),
+    field('last','lastkm','number'), field('now','nowkm','number'), field('daily','day','number'), el('p'),
+    el('button',t('count'),'main',() => {
+      const last = num('last'), now = num('now'), day = num('daily');
+      if (!(last>0 && now>=last && day>0)) return out.replaceChildren(box(t('fill')));
+      const left = last+type-now;
+      out.replaceChildren(box(el('b',t(left>0?'left':'over')+': '+Math.abs(left)+' km'), el('p', left>0 ? t('days')+': '+Math.floor(left/day) : ''), el('p',t('manual'))));
+    }), out);
+  const out2 = el('div');
+  add(el('h2',t('fuel')), field('km','km','number'), field('lit','lit','number'), field('price','price','number'), el('p'),
+    el('button',t('count'),'main',() => {
+      const km = num('km'), l = num('lit'), p = num('price');
+      if (!(km>0 && l>0 && p>0)) return out2.replaceChildren(box(t('fill')));
+      const per = l/km*100;
+      out2.replaceChildren(box(el('p',t('per')+': '+per.toFixed(1)), el('b',t('perc')+': '+money(Math.round(per*p)))));
+    }), out2);
+}
+function tips(){ add(el('h2',t('tips'))); TIPS.forEach(([h,p]) => add(box(el('b',h[L]), el('p',p[L])))); }
+function admin(){
+  add(el('h2',t('admin')+' · '+data.queue.length));
+  data.queue.forEach(b => {
+    const km = el('input'); km.type = 'number'; km.inputMode = 'numeric';
+    const lab = el('label',t('kmnow')); lab.append(km);
+    const tel = el('a',b.phone,'btn'); tel.href = 'tel:'+b.phone.replace(/\s/g,'');
+    const act = (status,key,cls) => { let armed = false; const x = el('button',t(key),cls,async () => {
+      if (!armed) { armed = true; x.textContent = t('sure'); return; }
+      x.disabled = true;
+      try {
+        if (API) data = await call({action:'admin', id:b.id, status, mileage:km.value});
+        else { b.status = status; data.queue = data.queue.filter(y => y!==b); }
+        draw();
+      } catch (e) { x.disabled = false; say(e.message); }
+    }); return x; };
+    const row = el('div',null,'grid'); row.append(act('done','done','main'), act('cancelled','cancel',''));
+    add(box(el('b',b.date+' '+b.time+' · '+b.mechanic), el('p',b.car+', '+b.plate), el('p',b.name), el('p',b.services), tel, lab, row));
+  });
+  if (!data.queue.length) add(el('p',t('none')));
+}
+const PAGES = {home,book,calc,tips,admin};
+function go(x){ tab = x; say(''); draw(); scrollTo(0,0); }
+function draw(){
+  document.documentElement.lang = ['uz','ru','en'][L];
+  $('top').replaceChildren(...['O‘zbek','Рус','Eng'].map((n,i) => { const b = el('button',n,'',() => { L = i; set('lang',i); say(''); draw(); }); b.setAttribute('aria-pressed',i===L); return b; }),
+    el('button','A+','',() => { set('big', document.documentElement.classList.toggle('big') ? '1' : ''); }));
+  $('nav').replaceChildren(...Object.keys(PAGES).filter(k => k!=='admin' || data.admin).map(k => { const b = el('button',t(k),'',() => go(k)); b.setAttribute('aria-pressed',k===tab); return b; }));
+  $('page').replaceChildren(); if (!API) add(el('p',t('demo')));
+  PAGES[tab]();
+  const id = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
+  if (tab === 'tips' && id) add(el('p',t('myid')+': '+id));
+}
+if (get('big')) document.documentElement.classList.add('big');
 draw();
-if (API) call({action:'state'}).then(j => { data = j; ready = true; draw(); }).catch(e => $('msg').textContent = e.message || 'Could not reach the shop.');
+if (API) call({action:'state'}).then(j => { data = j; ready = true; draw(); }).catch(() => say(t('err')));
 </script></body></html>
