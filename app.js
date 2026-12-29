@@ -1,0 +1,166 @@
+// Bobur Usta mini app
+const API = window.SHOP_API || '';
+const SHOP = [41.56617736287332, 64.1952118941229];
+const DEFAULT = {mechanic:'Bobur Usta', phone:'+998 00 000 00 00', hours:[9,10,11,12,13,14,15,16,17,18,19], prices:{oil:0,filter:0}, oilReminderDays:180};
+const T = {
+home:['Asosiy','Главная','Home'],book:['Navbat','Запись','Book'],me:['Profil','Профиль','Profile'],loc:['Manzil','Адрес','Location'],
+demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
+hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
+nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
+otype:['Moy turi','Тип масла','Oil type'],master:['Usta','Мастер','Mechanic'],hist:['Tashriflar tarixi','История визитов','Visit history'],
+oil:['Moy almashtirish','Замена масла','Oil change'],filter:['Filtr almashtirish','Замена фильтра','Filter change'],
+s1:['Nima kerak?','Что нужно?','What do you need?'],s2:['Qachon kelasiz?','Когда приедете?','When will you come?'],s3:['Ma’lumotlaringiz','Ваши данные','Your details'],
+next_:['Davom etish','Далее','Continue'],back:['Orqaga','Назад','Back'],busy:['Qizil — band','Красное — занято','Red means booked'],
+car:['Mashina rusumi','Модель машины','Car model'],plate:['Davlat raqami','Гос. номер','Plate number'],other:['Boshqa raqam','Другой номер','Other plate'],phone:['Telefon raqamingiz','Ваш телефон','Your phone'],
+badplate:['Raqamni tekshiring. Masalan: A 123 BC','Проверьте номер. Например: A 123 BC','Check the plate. Example: A 123 BC'],need:['Ma’lumotlarni to‘ldiring.','Заполните данные.','Fill in your details.'],
+send:['Tasdiqlash','Подтвердить','Confirm'],ok:['Navbat olindi','Вы записаны','Booked'],wait:['Kuting…','Подождите…','Please wait…'],err:['Aloqa yo‘q. Qayta urinib ko‘ring.','Нет связи. Попробуйте ещё раз.','No connection. Try again.'],
+mine:['Sizning navbatingiz','Ваша запись','Your booking'],cancel:['Bekor qilish','Отменить','Cancel'],again:['Yana bosing: bekor qilinadi','Нажмите ещё раз для отмены','Tap again to cancel'],call:['Qo‘ng‘iroq qilish','Позвонить','Call'],
+pin:['Manzilni Telegramga yuborish','Прислать адрес в Telegram','Send the pin to my chat'],sent:['Yuborildi. Bot chatini oching.','Отправлено. Откройте чат бота.','Sent. Open the bot chat.'],
+ya:['Yandex xaritada yo‘l','Маршрут в Яндекс Картах','Route in Yandex Maps'],gm:['Google xaritada yo‘l','Маршрут в Google Картах','Route in Google Maps']};
+const tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const set = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
+let L = +get('lang') || 0, tab = 'home', step = 1, ready = !API;
+let data = {config:DEFAULT, taken:[], mine:[], history:[]};
+const $ = id => document.getElementById(id), t = k => T[k][L];
+const el = (tag,text,cls,fn) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (fn) e.onclick = fn; return e; };
+const add = (...a) => $('page').append(...a), say = s => { $('msg').textContent = s; if (s) $('msg').scrollIntoView({block:'nearest'}); };
+const pad = n => String(n).padStart(2,'0'), iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const sel = {services:[], date:iso(new Date(Date.now()+864e5)), time:''};
+function link(text, href, cls){
+  const a = el('a',text,'btn '+(cls||'')); a.href = href;
+  if (href.startsWith('http')) { a.target = '_blank'; a.onclick = e => { if (tg && tg.initData) { e.preventDefault(); tg.openLink(href); } }; }
+  return a;
+}
+const callBtn = () => link(t('call')+' '+data.config.phone, 'tel:'+data.config.phone.replace(/\s/g,''));
+function pick(items, on, fn, cls){
+  const g = el('div',null,cls||'grid');
+  items.forEach(([v,n]) => { const b = el('button',n,'',() => { fn(v); draw(); }); b.setAttribute('aria-pressed',on(v)); g.append(b); });
+  return g;
+}
+function field(id){ const l = el('label',t(id)), i = el('input'); i.id = id; i.value = get(id); i.maxLength = 40; if (id==='phone') i.type = 'tel'; i.oninput = () => set(id,i.value); l.append(i); return l; }
+async function call(body){
+  const r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
+function plateValue(){
+  const v = get('pno').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (get('pother')) return v.length >= 4 ? v : '';
+  return /^([A-Z]\d{3}[A-Z]{2}|\d{3}[A-Z]{3})$/.test(v) ? get('preg')+' '+v : '';
+}
+function plate(){
+  const wrap = el('div'), row = el('div',null,'plate'), s = el('select'), i = el('input');
+  if (!get('preg')) set('preg','85');
+  REGIONS.forEach(r => s.append(el('option',r))); s.value = get('preg'); s.onchange = () => set('preg',s.value); s.hidden = !!get('pother');
+  if (get('pother')) row.style.display = 'block';
+  i.id = 'pno'; i.value = get('pno'); i.maxLength = 12; i.placeholder = 'A 123 BC'; i.autocapitalize = 'characters'; i.oninput = () => set('pno',i.value);
+  const o = el('button',t('other'),'',() => { set('pother', get('pother') ? '' : '1'); draw(); }); o.setAttribute('aria-pressed',!!get('pother')); o.style.marginTop = '8px';
+  row.append(s,i); wrap.append(el('label',t('plate')), row, o); return wrap;
+}
+function model(){
+  const l = field('car'), d = el('datalist'); d.id = 'models';
+  ['Cobalt','Gentra','Nexia','Spark','Damas','Lacetti','Matiz','Onix','Tracker'].forEach(m => d.append(el('option',m)));
+  l.lastChild.setAttribute('list','models'); l.append(d); return l;
+}
+const fail = e => say(e instanceof TypeError ? t('err') : e.message);
+
+const card = (...a) => { const d = el('div',null,'card'); d.append(...a); return d; };
+const icon = k => { const P = {home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',book:'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-10 15-10 16 0',loc:'M12 22s-8-8-8-13a8 8 0 1116 0c0 5-8 13-8 13zM12 11a2 2 0 100-4 2 2 0 000 4z',call:'M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c-9 3-19-7-16-16z'};
+  const s = document.createElementNS('http://www.w3.org/2000/svg','svg'), p = document.createElementNS(s.namespaceURI,'path');
+  for (const [a,v] of Object.entries({viewBox:'0 0 24 24',width:30,height:30,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linejoin':'round','aria-hidden':'true'})) s.setAttribute(a,v);
+  p.setAttribute('d',P[k]); s.append(p); return s; };
+const lastOil = () => data.history.find(h => h.oil);
+function oilCard(){
+  const h = lastOil();
+  if (!h) return card(el('p',t('next'),'dim'), el('p',t('nodata')));
+  const due = new Date(h.date+'T12:00'); due.setDate(due.getDate()+data.config.oilReminderDays);
+  const left = Math.ceil((due-Date.now())/864e5);
+  return card(el('p',t('next'),'dim'), el('p',iso(due),'big'), el('p', left > 0 ? left+' '+t('days') : t('late')));
+}
+function upcoming(){
+  data.mine.forEach(b => {
+    let armed = false;
+    const x = el('button',t('cancel'),'',async () => {
+      if (!armed) { armed = true; x.textContent = t('again'); return; }
+      x.disabled = true;
+      try {
+        if (API) data = await call({action:'cancel',id:b.id});
+        else { data.mine = data.mine.filter(m => m!==b); data.taken = data.taken.filter(s => s!==b.date+'|'+b.time); }
+        say(''); draw();
+      } catch (e) { x.disabled = false; fail(e); }
+    });
+    add(card(el('p',t('mine'),'dim'), el('p',b.date+', '+b.time,'big'), el('p',b.services), x));
+  });
+}
+const PAGES = {
+  home(){
+    add(card(el('p',t('hello'),'big'), el('p',data.config.mechanic)), oilCard()); upcoming();
+    const g = el('div',null,'tiles');
+    ['book','me','loc','call'].forEach(k => { const b = el('button',t(k),k==='book'?'main':'',() => k==='call' ? location.href = 'tel:'+data.config.phone.replace(/\s/g,'') : open(k)); b.prepend(icon(k)); g.append(b); });
+    add(g);
+  },
+  book(){
+    const c = data.config, now = new Date(), dots = el('div',null,'dots');
+    [1,2,3].forEach(n => dots.append(el('i',null,n<=step?'on':'')));
+    add(dots, el('h2',t('s'+step)));
+    const next = ok => { const b = el('button',t('next_'),'main',() => { step++; say(''); draw(); scrollTo(0,0); }); b.disabled = !ok; add(el('p'),b); };
+    if (step === 1) {
+      add(pick(['oil','filter'].map(k => [k, t(k)+(c.prices[k] ? ' · '+c.prices[k].toLocaleString('ru-RU')+' so‘m' : '')]), v => sel.services.includes(v), v => sel.services = sel.services.includes(v) ? sel.services.filter(x => x!==v) : [...sel.services,v], 'col'));
+      next(sel.services.length);
+    } else if (step === 2) {
+      add(pick([...Array(6)].map((_,i) => { const d = new Date(Date.now()+i*864e5); return [iso(d), pad(d.getDate())+'.'+pad(d.getMonth()+1)]; }), v => v===sel.date, v => { sel.date = v; sel.time = ''; }));
+      const times = el('div',null,'grid');
+      c.hours.forEach(n => {
+        const v = n+':00', taken = data.taken.includes(sel.date+'|'+v), past = sel.date <= iso(now) && n <= now.getHours();
+        if ((taken || past) && sel.time === v) sel.time = '';
+        const x = el('button',v,taken?'busy':'',() => { sel.time = v; draw(); }); x.disabled = taken || past; x.setAttribute('aria-pressed',sel.time===v); times.append(x);
+      });
+      add(el('p',t('busy'),'dim'), times); next(sel.time);
+    } else {
+      const b = el('button',t('send'),'main',() => submit(b)); b.id = 'send';
+      add(card(model(), plate(), field('phone')), el('p'), b);
+    }
+    if (step > 1) add(el('p'), el('button',t('back'),'',() => { step--; say(''); draw(); }));
+  },
+  me(){
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, h = lastOil();
+    add(card(el('p',(u && u.first_name) || t('me'),'big'), el('p',[get('car'),plateValue()].filter(Boolean).join(' · ')), el('p',get('phone'))));
+    add(oilCard());
+    if (h) add(card(el('p',t('last'),'dim'), el('p',h.date,'big'), el('p',t('otype')+': '+(h.oilType||'—')), el('p',t('master')+': '+h.mechanic), callBtn()));
+    else add(card(el('p',t('master'),'dim'), el('p',data.config.mechanic,'big'), callBtn()));
+    upcoming();
+    if (data.history.length) add(card(el('p',t('hist'),'dim'), ...data.history.map(x => el('p',x.date+' · '+x.services+' · '+x.plate))));
+    if (u) add(el('p','ID: '+u.id,'dim'));
+  },
+  loc(){
+    const [a,o] = SHOP, f = el('iframe'); f.title = t('loc');
+    f.src = `https://www.openstreetmap.org/export/embed.html?bbox=${o-.008},${a-.005},${o+.008},${a+.005}&layer=mapnik&marker=${a},${o}`;
+    const photo = el('img',null,'photo'); photo.alt = 'Bobur Usta'; photo.src = 'shop.jpg'; photo.onerror = () => photo.remove();
+    add(photo, f, el('p'));
+    if (API) add(el('button',t('pin'),'main',async () => { say(t('wait')); try { data = await call({action:'pin'}); say(t('sent')); } catch (e) { fail(e); } }));
+    add(link(t('ya'),`https://yandex.com/maps/?rtext=~${a},${o}&rtt=auto`), link(t('gm'),`https://www.google.com/maps/dir/?api=1&destination=${a},${o}`), callBtn());
+  }
+};
+async function submit(btn){
+  const q = {action:'book', ...sel, car:get('car').trim(), plate:plateValue(), phone:get('phone').trim()};
+  if (!q.car || !q.phone) return say(t('need'));
+  if (!q.plate) return say(t('badplate'));
+  if (!ready) return say(t('err'));
+  btn.disabled = true; say(t('wait'));
+  try {
+    if (API) data = await call(q);
+    else { data.mine.push({id:String(Date.now()), date:q.date, time:q.time, services:q.services.map(s => T[s][0]).join(', ')}); data.taken.push(q.date+'|'+q.time); }
+    sel.services = []; sel.time = ''; step = 1; open('home'); say('✅ '+t('ok')+': '+q.date+' '+q.time);
+  } catch (e) { btn.disabled = false; fail(e); }
+}
+function open(x){ tab = x; say(''); draw(); scrollTo(0,0); }
+function draw(){
+  document.documentElement.lang = ['uz','ru','en'][L];
+  $('lang').replaceChildren(...['O‘z','Ру','En'].map((n,i) => { const b = el('button',n,'',() => { L = i; set('lang',i); say(''); draw(); }); b.setAttribute('aria-pressed',i===L); return b; }));
+  $('nav').replaceChildren(...['home','book','me','loc'].map(k => { const b = el('button',t(k),'',() => open(k)); b.prepend(icon(k)); b.setAttribute('aria-pressed',k===tab); return b; }));
+  $('page').replaceChildren(); if (!API) add(el('p',t('demo'),'dim'));
+  PAGES[tab]();
+}
+draw();
+if (API) call({action:'state'}).then(j => { data = j; ready = true; draw(); }).catch(fail);
