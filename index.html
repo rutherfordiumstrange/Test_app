@@ -1,24 +1,27 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bobur Usta</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff6dc;--ink:#3b2412;--sun:#ffb51f;--leaf:#1d7356;--white:#fffdf7}
+:root{color-scheme:light;--bg:#fff8ee;--ink:#33241a;--sun:#ffb02e;--leaf:#1f7a58;--white:#fff;--line:#d9c3a3;--red:#c62f23}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 system-ui,sans-serif}
-main{max-width:460px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
-h1,h2{font-family:'Pixelify Sans',system-ui,sans-serif;line-height:1.15}h1{font-size:40px;margin:14px 0 2px}h2{font-size:25px;margin:22px 0 8px}p{margin:8px 0}
-button,input,.btn{font:inherit;color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:6px;min-height:58px;padding:10px;width:100%}
-button,.btn{font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--ink)}button:disabled{opacity:.5}
+main{max-width:460px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:34px;margin:16px 0 4px}h2{font-size:22px;margin:24px 0 8px}p{margin:8px 0}
+button,input,select,.btn{font:inherit;color:var(--ink);background:var(--white);border:2px solid var(--line);border-radius:16px;min-height:58px;padding:10px;width:100%}
+button,.btn{font-weight:700;cursor:pointer}button:disabled{opacity:.45}
 .btn{display:block;text-align:center;text-decoration:none;margin-top:12px}
-.main{background:var(--sun)}[aria-pressed=true]{background:var(--leaf);color:#fff}
+.main{background:var(--sun);border-color:var(--sun);box-shadow:0 6px 16px #e8940040}[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+button.busy:disabled{background:var(--red);border-color:var(--red);color:#fff;opacity:1;text-decoration:line-through}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));margin:8px 0}.col{display:grid;gap:10px;margin:8px 0}
-label{display:block;font-weight:700;margin-top:10px}.box{background:var(--white);border-radius:6px;padding:14px;margin:10px 0;border:2px solid var(--sun)}
-canvas{width:100%;display:block;image-rendering:pixelated;border:3px solid var(--ink);border-radius:6px;background:#f3dca0;touch-action:manipulation}
+.plate{display:grid;grid-template-columns:6.2rem 1fr;gap:8px}.plate input{text-transform:uppercase;font-weight:800;letter-spacing:2px}
+label{display:block;font-weight:700;margin-top:12px}.box{background:var(--white);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #8a5a1a1f}
+canvas{width:100%;display:block;image-rendering:pixelated;border-radius:16px;touch-action:none}
+.pad{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px}.pad button{min-height:84px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #msg{font-weight:700}small{display:block;font-size:14px;margin-top:18px}
-</style></head><body><main><div class="grid" id="lang"></div><h1>Bobur Usta</h1><div class="grid" id="nav"></div><p id="msg" role="status"></p><div id="page"></div></main><script>
-// Paste your Apps Script web app URL (ends with /exec) between the quotes.
-const API = 'https://script.google.com/macros/s/AKfycby1dM3oeFn8AruaRbV4bXy2LjMnPqsVezfftdMic7AsyhSkpYxB7iYCqsPh69CHggIm/exec';
-const DEFAULT = {"phone":"+998 00 000 00 00","hours":[9,10,11,12,14,15,16,17],"prices":{"oil":0,"filter":0}};
+</style></head><body><main><div class="grid" id="lang"></div><h1>Bobur Usta</h1><div class="grid" id="nav"></div><p id="msg" role="status"></p><div id="page"></div></main><script src="config.js"></script>
+<script>
+// The web app address lives in config.js, so updating this file does not erase it.
+const API = window.SHOP_API || '';
+const DEFAULT = {"phone":"+998 00 000 00 00","hours":[9,10,11,12,13,14,15,16,17,18,19],"oilReminderDays":180,"prices":{"oil":0,"filter":0}};
 const SHOP = [41.56617736287332, 64.1952118941229];
 const T = {
 book:['Navbat olish','Записаться','Book'],drive:['Yo‘lni o‘yin bilan o‘rganing','Найти дорогу: игра','Find the way: game'],
@@ -26,9 +29,10 @@ hello:['Assalomu alaykum! Moy va filtrni almashtiramiz.','Здравствуйт
 demo:['Sinov rejimi: navbat ustaxonaga bormaydi.','Демо-режим: запись не дойдёт до сервиса.','Demo mode: bookings do not reach the shop.'],
 s1:['1. Nima kerak?','1. Что нужно?','1. What do you need?'],oil:['Moy almashtirish','Замена масла','Oil change'],filter:['Filtr almashtirish','Замена фильтра','Filter change'],
 s2:['2. Qaysi kun?','2. Какой день?','2. Which day?'],s3:['3. Soat nechada?','3. Во сколько?','3. What time?'],s4:['4. Siz haqingizda','4. О вас','4. About you'],
-car:['Mashina va raqami','Машина и номер','Car and plate'],phone:['Telefon raqamingiz','Ваш телефон','Your phone'],send:['Tasdiqlash','Подтвердить','Confirm'],
+car:['Mashina rusumi','Модель машины','Car model'],phone:['Telefon raqamingiz','Ваш телефон','Your phone'],send:['Tasdiqlash','Подтвердить','Confirm'],
 need:['Xizmat va vaqtni tanlang, ma’lumotni yozing.','Выберите услугу и время, заполните данные.','Choose a service and time, and fill in your details.'],
 ok:['Navbat olindi','Вы записаны','Booked'],wait:['Kuting…','Подождите…','Please wait…'],err:['Aloqa yo‘q. Qayta urinib ko‘ring.','Нет связи. Попробуйте ещё раз.','No connection. Try again.'],
+busy:['Qizil — band','Красное — занято','Red means booked'],model:['Mashina rusumi','Модель машины','Car model'],plate:['Davlat raqami','Гос. номер','Plate number'],other:['Boshqa raqam','Другой номер','Other plate'],badplate:['Raqamni tekshiring. Masalan: A 123 BC','Проверьте номер. Например: A 123 BC','Check the plate. Example: A 123 BC'],gas:['GAZ','ГАЗ','GAS'],left:['Chapga buriling','Поверните налево','Turn left'],right:['O‘ngga buriling','Поверните направо','Turn right'],ahead:['To‘g‘riga','Прямо','Straight on'],bump:['Voy! Aylanib o‘ting','Ой! Объезжайте','Oops! Steer around'],
 nofree:['Bu kunda bo‘sh vaqt yo‘q.','В этот день нет свободного времени.','No free time on this day.'],mine:['Sizning navbatingiz','Ваша запись','Your booking'],
 cancel:['Bekor qilish','Отменить','Cancel'],again:['Yana bosing: bekor qilinadi','Нажмите ещё раз для отмены','Tap again to cancel'],call:['Qo‘ng‘iroq qilish','Позвонить','Call'],
 pick:['Xaritada turgan joyingizni bosing','Нажмите на карте, где вы находитесь','Tap the map where you are'],go:['Haydash','Поехали','Drive'],stop:['To‘xtash','Стоп','Stop'],dodge:['Aylanib o‘tish','Объехать','Go around'],
@@ -64,10 +68,31 @@ async function call(body){
   const r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})});
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
+const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
+function plateValue(){
+  const v = get('pno').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (get('pother')) return v.length >= 4 ? v : '';
+  return /^([A-Z]\d{3}[A-Z]{2}|\d{3}[A-Z]{3})$/.test(v) ? get('preg')+' '+v : '';
+}
+function plate(){
+  const wrap = el('div'), row = el('div',null,'plate'), s = el('select'), i = el('input');
+  if (!get('preg')) set('preg','85');
+  REGIONS.forEach(r => s.append(el('option',r))); s.value = get('preg'); s.onchange = () => set('preg',s.value); s.hidden = !!get('pother');
+  if (get('pother')) row.style.display = 'block';
+  i.id = 'pno'; i.value = get('pno'); i.maxLength = 12; i.placeholder = 'A 123 BC'; i.autocapitalize = 'characters'; i.oninput = () => set('pno',i.value);
+  const o = el('button',t('other'),'',() => { set('pother', get('pother') ? '' : '1'); draw(); }); o.setAttribute('aria-pressed',!!get('pother')); o.style.marginTop = '8px';
+  row.append(s,i); wrap.append(el('label',t('plate')), row, o); return wrap;
+}
+function model(){
+  const l = field('car'), d = el('datalist'); d.id = 'models';
+  ['Cobalt','Gentra','Nexia','Spark','Damas','Lacetti','Matiz','Onix','Tracker'].forEach(m => d.append(el('option',m)));
+  l.lastChild.setAttribute('list','models'); l.append(d); return l;
+}
 const fail = e => say(e instanceof TypeError ? t('err') : e.message);
 async function submit(btn){
-  const q = {action:'book', ...sel, car:get('car').trim(), phone:get('phone').trim()};
+  const q = {action:'book', ...sel, car:get('car').trim(), plate:plateValue(), phone:get('phone').trim()};
   if (!q.services.length || !q.time || !q.car || !q.phone) return say(t('need'));
+  if (!q.plate) return say(t('badplate'));
   if (!ready) return say(t('err'));
   btn.disabled = true; say(t('wait'));
   try {
@@ -94,10 +119,15 @@ function book(){
   });
   add(el('h2',t('s1')), pick(['oil','filter'].map(k => [k, t(k)+(c.prices[k] ? ' · '+c.prices[k].toLocaleString('ru-RU')+' so‘m' : '')]), v => sel.services.includes(v), v => sel.services = sel.services.includes(v) ? sel.services.filter(x => x!==v) : [...sel.services,v], 'col'));
   add(el('h2',t('s2')), pick([...Array(6)].map((_,i) => { const d = new Date(Date.now()+i*864e5); return [iso(d), pad(d.getDate())+'.'+pad(d.getMonth()+1)]; }), v => v===sel.date, v => { sel.date = v; sel.time = ''; }));
-  const free = c.hours.filter(h => sel.date > iso(now) || h > now.getHours()).map(h => h+':00').filter(h => !data.taken.includes(sel.date+'|'+h));
-  add(el('h2',t('s3')), free.length ? pick(free.map(h => [h,h]), v => v===sel.time, v => sel.time = v) : el('p',t('nofree')));
+  const times = el('div',null,'grid');
+  c.hours.forEach(n => {
+    const v = n+':00', taken = data.taken.includes(sel.date+'|'+v), past = sel.date <= iso(now) && n <= now.getHours();
+    if (taken && sel.time === v) sel.time = '';
+    const x = el('button',v,taken?'busy':'',() => { sel.time = v; draw(); }); x.disabled = taken || past; x.setAttribute('aria-pressed',sel.time===v); times.append(x);
+  });
+  add(el('h2',t('s3')), el('p',t('busy')), times);
   const b = el('button',t('send'),'main',() => submit(b)); b.id = 'send';
-  add(el('h2',t('s4')), field('car'), field('phone'), el('p'), b, callBtn(), realBtn());
+  add(el('h2',t('s4')), model(), plate(), field('phone'), el('p'), b, callBtn(), realBtn());
 }
 // ---------- map and driving game ----------
 const xy = (lat,lon) => [(lon-SHOP[1])*111320*Math.cos(SHOP[0]*Math.PI/180), (SHOP[0]-lat)*110540];
@@ -135,76 +165,118 @@ async function loadRoads(){
     return graph(j.map(w => ({ids:w.ids, name:w.name, pts:w.geo.map(g => xy(...g))})));
   } catch (e) { return sample(); }
 }
-const W = 200, H = 240;
-function sprite(c, rows, x, y, k){
-  const col = {r:'#d8432f',k:'#2b1a0e',w:'#fff',b:'#6ec6ff',y:'#ffb51f',g:'#1d7356',s:'#e8b07a',o:'#f47b20',n:'#9a6a35'};
-  rows.forEach((r,j) => [...r].forEach((ch,i) => { if (col[ch]) { c.fillStyle = col[ch]; c.fillRect(Math.round(x-r.length*k/2)+i*k, Math.round(y-rows.length*k/2)+j*k, k, k); } }));
-}
-const CAR = ['..rrrr..','.rbbbbr.','rrrrrrrr','ryrrrryr','.kk..kk.'];
-const SHOPPIX = ['...gggg...','.gggggggg.','gggggggggg','.wwwwwwww.','.wkkwwbbw.','.wkkwwbbw.','.wkkwwwww.'];
+const W = 240, H = 200, HOR = 78;
+const CAR = ['....rrrrrrrr....','...rbbbbbbbbr...','..rbbbbbbbbbbr..','.rrrrrrrrrrrrrr.','rryyrrrrrrrryyrr','rrrrrrwwwwrrrrrr','kkrrrrrrrrrrrrkk','kkk..........kkk'];
+const TRUCK = ['nnnnnnnnnnnn','nyynyynyynyn','nnnnnnnnnnnn','nyynyynyynyn','bbbbbbbbbbbb','brbbbbbbbbrb','kk........kk'];
+const CAMEL = ['.........nn.','..nn..nn.nnn','.nnnnnnnnn..','nnnnnnnnnn..','.nnnnnnnn...','.n.n..n.n...','.n.n..n.n...'];
+const CONE = ['...o...','..ooo..','..www..','.ooooo.','.wwwww.','ooooooo'];
+const TREE = ['..g..','.ggg.','.ggg.','ggggg','ggggg','ggggg','.ggg.','..n..','..n..'];
+const BLOCK = ['wwwwwwwwwww','wbwbwwwbwbw','wwwwwwwwwww','wbwbwwwbwbw','wwwwwwwwwww','wbwbwwwbwbw','wwwwwkwwwww'];
+const SHOPPIX = ['....gggggg....','..gggggggggg..','gggggggggggggg','.wwwwwwwwwwww.','.wkkkkwwwbbbw.','.wkkkkwwwbbbw.','.wkkkkwwwwwww.'];
 const USTA = ['...gggg...','..gggggg..','..ssssss..','..skssks..','..ssssss..','..skkkks..','...ssss...','.gggyyggg.','gggggygggg','sggggggggs'];
-const OBST = [['...o...','..www..','..ooo..','.wwwww.','ooooooo'],['......nn.','..n...nn.','.nnn.nn..','nnnnnnn..','.nnnnn...','.n...n...'],['..kkkk..','kkkkkkkk','.kkkkkk.']];
-function paint(c, G, cam, scale, route){
-  c.fillStyle = '#f3dca0'; c.fillRect(0,0,W,H);
-  const at = p => [Math.round((p[0]-cam[0])*scale+W/2), Math.round((p[1]-cam[1])*scale+H/2)];
+function sprite(c, rows, x, y, k){ // x = centre, y = bottom
+  const col = {r:'#d8432f',k:'#2b1a0e',w:'#fff4e0',b:'#5aa9e6',y:'#ffd23f',g:'#1f7a58',s:'#e8b07a',o:'#f47b20',n:'#9a6a35'};
+  const x0 = x-rows[0].length*k/2, y0 = y-rows.length*k;
+  rows.forEach((r,j) => [...r].forEach((ch,i) => { if (col[ch]) { c.fillStyle = col[ch]; c.fillRect(Math.floor(x0+i*k), Math.floor(y0+j*k), Math.ceil(k), Math.ceil(k)); } }));
+}
+function map(c, G, route, car, box, scale, cam){
+  const [x,y,w,h] = box, at = p => [x+w/2+(p[0]-cam[0])*scale, y+h/2+(p[1]-cam[1])*scale];
+  c.save(); c.beginPath(); c.rect(...box); c.clip(); c.fillStyle = '#f6e3b4'; c.fillRect(...box);
   const line = (pts,color,width) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); pts.forEach((p,i) => c[i?'lineTo':'moveTo'](...at(p))); c.stroke(); };
-  c.lineCap = 'square';
-  G.lines.forEach(l => line(l,'#a58a66',Math.max(1,Math.round(14*scale))));
-  if (route) line(route,'#e2571e',Math.max(2,Math.round(7*scale)));
-  sprite(c, SHOPPIX, ...at([0,0]), 2);
-  return at;
+  G.lines.forEach(l => line(l,'#8d7458',1)); if (route) line(route,'#d8432f',2);
+  c.fillStyle = '#1f7a58'; c.fillRect(at([0,0])[0]-4, at([0,0])[1]-4, 8, 8);
+  if (car) { c.fillStyle = '#1668d6'; c.fillRect(at(car)[0]-3, at(car)[1]-3, 6, 6); }
+  c.restore();
+}
+function race(c, G, route, names, ctrl, info){
+  const cum = [0]; route.forEach((p,i) => i && cum.push(cum[i-1]+dist(route[i-1],p)));
+  const len = cum[cum.length-1];
+  const seg = d => { let i = 1; while (i < route.length-1 && cum[i] < d) i++; return i; };
+  const where = d => { const i = seg(d), f = Math.max(0,Math.min(1,(d-cum[i-1])/((cum[i]-cum[i-1])||1))); return [0,1].map(k => route[i-1][k]+(route[i][k]-route[i-1][k])*f); };
+  const head = d => { const i = seg(d); return Math.atan2(route[i][1]-route[i-1][1], route[i][0]-route[i-1][0]); };
+  const turn = (a,b) => Math.atan2(Math.sin(b-a), Math.cos(b-a));
+  const turns = []; for (let i = 1; i < route.length-1; i++) { const a = turn(head(cum[i]-1), head(cum[i]+25)); if (Math.abs(a) > .7 && (!turns.length || cum[i]-turns[turns.length-1].d > 50)) turns.push({d:cum[i], a, name:names[i+1]}); }
+  const vmax = Math.max(20,Math.min(80,len/40));
+  const obst = []; for (let d = 150, n = 0; d < len-80; d += Math.max(160,len/8), n++) obst.push({d, x:[-.55,.55,0][n%3], art:[TRUCK,CONE,CAMEL][n%3]});
+  let d = 0, x = 0, v = 0, bumped = 0;
+  const keys = {};
+  const hold = (name,label,cls) => { const b = el('button',label,cls); b.onpointerdown = e => { keys[name] = true; try { b.setPointerCapture(e.pointerId); } catch (er) {} }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys[name] = false; b.oncontextmenu = e => e.preventDefault(); return b; };
+  const pad = el('div',null,'pad'); pad.append(hold('l','◀'), hold('g',t('gas'),'main'), hold('r','▶')); ctrl.replaceChildren(pad);
+  const K = {ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g'};
+  window.onkeydown = e => { if (K[e.key]) { e.preventDefault(); keys[K[e.key]] = true; } }; window.onkeyup = e => { if (K[e.key]) keys[K[e.key]] = false; };
+  const screen = z => { // row and road centre for a point z metres ahead
+    const s = 14/(z+14), bend = Math.max(-1.1,Math.min(1.1,turn(head(d), head(Math.min(len,d+z)))));
+    return {s, y:HOR+(H-HOR)*s, cx:W/2 + bend*110*(1-s) - x*105*s, half:125*s+2};
+  };
+  const quad = (a,b,w1,w2,color,off=0) => { c.fillStyle = color; c.beginPath(); c.moveTo(a.cx+off*a.half-w1,a.y); c.lineTo(a.cx+off*a.half+w1,a.y); c.lineTo(b.cx+off*b.half+w2,b.y); c.lineTo(b.cx+off*b.half-w2,b.y); c.fill(); };
+  function paint(){
+    ['#f9844a','#fa9f55','#fcb863','#fdd07a','#ffe39a'].forEach((col,i) => { c.fillStyle = col; c.fillRect(0,i*16,W,16); });
+    c.fillStyle = '#c98a5b'; for (let i = 0; i < W; i += 4) c.fillRect(i, HOR-8-Math.round(5*Math.sin(i/23)+3*Math.sin(i/9)), 4, 20);
+    c.fillStyle = '#e6b872'; c.fillRect(0,HOR,W,H-HOR);
+    let far = screen(420);
+    for (let z = 410; z >= 0; z -= z > 100 ? 20 : 5) {
+      const near = screen(z), stripe = Math.floor((d+z)/12)%2;
+      c.fillStyle = stripe ? '#e6b872' : '#dca961'; c.fillRect(0,far.y,W,near.y-far.y+1);
+      quad(far,near,far.half*1.1,near.half*1.1, stripe ? '#fff4e0' : '#d8432f');
+      quad(far,near,far.half,near.half,'#665a55');
+      if (stripe) [-.33,.33].forEach(o => quad(far,near,far.s*3,near.s*3,'#fff4e0',o));
+      far = near;
+    }
+    const things = obst.filter(o => o.d > d-2 && o.d-d < 300).map(o => ({z:o.d-d, off:o.x, art:o.art, k:4}));
+    for (let p = Math.ceil(d/45)*45; p < d+300; p += 45) { const n = p/45; things.push({z:p-d, off:n%2?1.5:-1.5, art:n%3?TREE:BLOCK, k:n%3?6:9}); }
+    if (len-d < 300) things.push({z:len-d, off:1.5, art:SHOPPIX, k:9});
+    things.sort((a,b) => b.z-a.z).forEach(o => { const p = screen(o.z); sprite(c, o.art, p.cx+o.off*p.half, p.y, o.k*p.s*1.5); });
+    sprite(c, CAR, W/2, H-6, 4);
+    map(c, G, route, where(d), [W-74,4,70,70], .12, where(d));
+    c.strokeStyle = '#33241a'; c.lineWidth = 2; c.strokeRect(W-74,4,70,70);
+    c.fillStyle = '#33241a'; c.fillRect(4,4,96,8); c.fillStyle = '#1f7a58'; c.fillRect(5,5,94*d/len,6);
+  }
+  let shown = '';
+  timer = setInterval(() => {
+    const dt = .05;
+    v = keys.g ? Math.min(vmax, v+vmax*dt) : Math.max(0, v-vmax*2*dt);
+    if (keys.l) x = Math.max(-1.1, x-1.6*dt); if (keys.r) x = Math.min(1.1, x+1.6*dt);
+    if (Math.abs(x) > .95) v = Math.min(v, vmax*.4);
+    const old = d; d = Math.min(len, d+v*dt);
+    const hit = obst.findIndex(o => o.d > old && o.d <= d+2 && Math.abs(o.x-x) < .34);
+    if (hit >= 0) { obst.splice(hit,1); v = 0; bumped = 30; }
+    paint();
+    const nt = turns.find(q => q.d > d), name = names[seg(d)];
+    const text = bumped-- > 0 ? t('bump') : (nt && nt.d-d < 300 ? (nt.a > 0 ? '↱ '+t('right') : '↰ '+t('left'))+' · '+Math.round(nt.d-d)+' m'+(nt.name?' · '+nt.name:'') : '↑ '+(name||t('ahead'))+' · '+Math.round(len-d)+' m');
+    if (text !== shown) info.textContent = shown = text;
+    if (d >= len) arrive();
+  }, 50);
+  paint();
+  function arrive(){
+    clearInterval(timer); window.onkeydown = window.onkeyup = null;
+    c.fillStyle = '#ffe39a'; c.fillRect(0,0,W,H); sprite(c,SHOPPIX,70,150,7); sprite(c,USTA,180,185,9);
+    info.textContent = t('arr');
+    ctrl.replaceChildren(callBtn(), el('button',t('book'),'main',() => open('book')));
+    const streets = [...new Set(names.filter(Boolean))];
+    if (streets.length) ctrl.append(el('h2',t('way')), el('p',streets.join(' → ')));
+    ctrl.append(el('button',t('again2'),'',() => open('drive')));
+  }
 }
 async function drive(){
   add(el('p',t('loading')));
-  const mine = $('page').lastChild;
+  const wait = $('page').lastChild;
   if (!roads || roads.fake) roads = await loadRoads();
-  if (tab !== 'drive' || !mine.isConnected) return;
-  mine.remove();
+  if (tab !== 'drive' || !wait.isConnected) return;
+  wait.remove();
   const G = roads, info = el('p',t('pick'),'box'), cv = el('canvas'), c = cv.getContext('2d'), ctrl = el('div',null,'col');
   cv.width = W; cv.height = H; cv.setAttribute('aria-label',t('pick'));
   let far = 400; G.D.forEach((_,id) => { const p = G.P.get(id); far = Math.max(far, Math.abs(p[0]), Math.abs(p[1])); });
-  const scale = Math.min(W,H)/2/far*.95;
-  paint(c,G,[0,0],scale);
+  const scale = H/2/far*.95;
+  map(c, G, null, null, [0,0,W,H], scale, [0,0]);
   add(info); if (G.fake) add(el('p',t('fake'),'box')); add(cv, ctrl, realBtn());
   if (!G.fake) add(el('small','© OpenStreetMap contributors'));
   cv.onclick = e => {
-    cv.onclick = null;
     const r = cv.getBoundingClientRect(), tap = [((e.clientX-r.left)/r.width*W-W/2)/scale, ((e.clientY-r.top)/r.height*H-H/2)/scale];
     let from; G.D.forEach((_,id) => { if (id !== G.end && (from === undefined || dist(G.P.get(id),tap) < dist(G.P.get(from),tap))) from = id; });
-    const route = [G.P.get(from)], names = [''], streets = [];
-    for (let u = from; u !== G.end;) { const [v,name] = G.next.get(u); route.push(G.P.get(v)); names.push(name); if (name && !streets.includes(name)) streets.push(name); u = v; }
-    const len = route.reduce((s,p,i) => i ? s+dist(route[i-1],p) : 0, 0);
-    const where = d => { for (let i=1;i<route.length;i++) { const s = dist(route[i-1],route[i]); if (d <= s && s) return [[0,1].map(k => route[i-1][k]+(route[i][k]-route[i-1][k])*d/s), names[i]]; d -= s; } return [route[route.length-1], names[names.length-1]]; };
-    const obst = [.25,.5,.75].map((f,i) => ({d:len*f, i, done:false}));
-    let done = 0, on = false;
-    const zoom = .55;
-    const show = () => {
-      const [pos,name] = where(done), at = paint(c,G,pos,zoom,route);
-      obst.forEach(o => { if (!o.done) sprite(c, OBST[o.i], ...at(where(o.d)[0]), 3); });
-      sprite(c, CAR, ...at(pos), 3);
-      return name;
-    };
-    const halt = () => { clearInterval(timer); on = false; };
-    const go = el('button',t('go'),'main'), dodge = el('button',t('dodge'),'main'); dodge.hidden = true;
-    const tick = () => {
-      done = Math.min(len, done+len/220);
-      const o = obst.find(o => !o.done && done >= o.d-30/zoom);
-      if (o) { done = Math.max(0,o.d-30/zoom); halt(); go.hidden = true; dodge.hidden = false; }
-      const name = show(); info.textContent = o ? t('o'+o.i) : (name || t('go'))+' · '+Math.round(len-done)+' m';
-      if (done >= len) arrive();
-    };
-    const start = () => { halt(); on = true; go.textContent = t('stop'); timer = setInterval(tick,70); };
-    go.onclick = () => on ? (halt(), go.textContent = t('go')) : start();
-    dodge.onclick = () => { obst.find(o => !o.done).done = true; dodge.hidden = true; go.hidden = false; start(); };
-    function arrive(){
-      halt(); c.fillStyle = '#ffd978'; c.fillRect(0,0,W,H);
-      sprite(c,SHOPPIX,100,55,8); sprite(c,USTA,100,170,10);
-      info.textContent = t('arr');
-      ctrl.replaceChildren(callBtn(), el('button',t('book'),'main',() => open('book')));
-      if (streets.length) ctrl.append(el('h2',t('way')), el('p',streets.join(' → ')));
-      ctrl.append(el('button',t('again2'),'',() => open('drive')));
-    }
-    ctrl.replaceChildren(go,dodge); show(); info.textContent = Math.round(len)+' m';
+    cv.onclick = null;
+    const route = [G.P.get(from)], names = [''];
+    for (let u = from; u !== G.end;) { const [v,name] = G.next.get(u); route.push(G.P.get(v)); names.push(name); u = v; }
+    race(c, G, route, names, ctrl, info);
   };
 }
 function open(x){ tab = x; say(''); draw(); scrollTo(0,0); }
