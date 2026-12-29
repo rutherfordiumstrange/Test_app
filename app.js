@@ -7,6 +7,7 @@ home:['Asosiy','Главная','Home'],book:['Navbat','Запись','Book'],me
 access:['Google skript javob bermadi. Ruxsat: Anyone bo‘lishi kerak.','Скрипт Google не отвечает. Доступ должен быть Anyone.','The Google script did not answer. Access must be Anyone.'],
 old:['Google skript eski. Yangi versiyani joylang.','Скрипт Google устарел. Опубликуйте новую версию.','The Google script is out of date. Publish a new version.'],
 num:['Usta raqami','Номер мастера','Mechanic’s number'],copy:['Raqamni nusxalash','Скопировать номер','Copy number'],copied:['Nusxalandi','Скопировано','Copied'],contact:['Raqamni chatga yuborish','Прислать номер в чат','Send number to my chat'],
+deal:['Aksiya','Акция','Offer'],news:['Aksiya xabarlari','Сообщения об акциях','Promo messages'],on:['yoqilgan','включены','on'],off:['o‘chirilgan','выключены','off'],
 demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
 hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
 nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
@@ -48,7 +49,7 @@ async function call(body){
   try { j = await r.json(); } catch (e) { throw new Error(t('access')); }
   if (j.error) throw new Error(j.error);
   outdated = !j.history;
-  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[]};
+  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false};
 }
 const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
 function plateValue(){
@@ -102,7 +103,7 @@ function upcoming(){
 }
 const PAGES = {
   home(){
-    add(card(el('p',t('hello'),'big'), el('p',data.config.mechanic)), oilCard()); upcoming();
+    add(card(el('p',t('hello'),'big'), el('p',data.config.mechanic)), oilCard()); if (data.promo) add(card(el('p',t('deal'),'dim'), el('p',data.promo))); upcoming();
     const g = el('div',null,'tiles');
     ['book','me','loc','call'].forEach(k => { const b = el('button',t(k),k==='book'?'main':'',() => open(k)); b.prepend(icon(k)); g.append(b); });
     add(g);
@@ -138,6 +139,7 @@ const PAGES = {
     else add(card(el('p',t('master'),'dim'), el('p',data.config.mechanic,'big'), callBtn()));
     upcoming();
     if (data.history.length) add(card(el('p',t('hist'),'dim'), ...data.history.map(x => el('p',x.date+' · '+x.services+' · '+x.plate))));
+    if (API && ready) add(el('p'), el('button',t('news')+': '+t(data.promoOn?'on':'off'),'',async () => { try { data = await call({action:'promo',on:!data.promoOn}); draw(); } catch (e) { fail(e); } }));
     if (u) add(el('p','ID: '+u.id,'dim'));
   },
   loc(){
