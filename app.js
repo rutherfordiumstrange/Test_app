@@ -4,6 +4,9 @@ const SHOP = [41.56617736287332, 64.1952118941229];
 const DEFAULT = {mechanic:'Bobur Usta', phone:'+998 00 000 00 00', hours:[9,10,11,12,13,14,15,16,17,18,19], prices:{oil:0,filter:0}, oilReminderDays:180};
 const T = {
 home:['Asosiy','Главная','Home'],book:['Navbat','Запись','Book'],me:['Profil','Профиль','Profile'],loc:['Manzil','Адрес','Location'],
+access:['Google skript javob bermadi. Ruxsat: Anyone bo‘lishi kerak.','Скрипт Google не отвечает. Доступ должен быть Anyone.','The Google script did not answer. Access must be Anyone.'],
+old:['Google skript eski. Yangi versiyani joylang.','Скрипт Google устарел. Опубликуйте новую версию.','The Google script is out of date. Publish a new version.'],
+num:['Usta raqami','Номер мастера','Mechanic’s number'],copy:['Raqamni nusxalash','Скопировать номер','Copy number'],copied:['Nusxalandi','Скопировано','Copied'],contact:['Raqamni chatga yuborish','Прислать номер в чат','Send number to my chat'],
 demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
 hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
 nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
@@ -32,16 +35,20 @@ function link(text, href, cls){
   if (href.startsWith('http')) { a.target = '_blank'; a.onclick = e => { if (tg && tg.initData) { e.preventDefault(); tg.openLink(href); } }; }
   return a;
 }
-const callBtn = () => link(t('call')+' '+data.config.phone, 'tel:'+data.config.phone.replace(/\s/g,''));
 function pick(items, on, fn, cls){
   const g = el('div',null,cls||'grid');
   items.forEach(([v,n]) => { const b = el('button',n,'',() => { fn(v); draw(); }); b.setAttribute('aria-pressed',on(v)); g.append(b); });
   return g;
 }
 function field(id){ const l = el('label',t(id)), i = el('input'); i.id = id; i.value = get(id); i.maxLength = 40; if (id==='phone') i.type = 'tel'; i.oninput = () => set(id,i.value); l.append(i); return l; }
+let outdated = false;
 async function call(body){
-  const r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})});
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  let r, j;
+  try { r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})}); } catch (e) { throw new Error(t('err')); }
+  try { j = await r.json(); } catch (e) { throw new Error(t('access')); }
+  if (j.error) throw new Error(j.error);
+  outdated = !j.history;
+  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[]};
 }
 const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
 function plateValue(){
@@ -63,7 +70,7 @@ function model(){
   ['Cobalt','Gentra','Nexia','Spark','Damas','Lacetti','Matiz','Onix','Tracker'].forEach(m => d.append(el('option',m)));
   l.lastChild.setAttribute('list','models'); l.append(d); return l;
 }
-const fail = e => say(e instanceof TypeError ? t('err') : e.message);
+const fail = e => say(e.message);
 
 const card = (...a) => { const d = el('div',null,'card'); d.append(...a); return d; };
 const icon = k => { const P = {home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',book:'M4 5h16v16H4zM4 10h16M8 2v5M16 2v5',me:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-10 15-10 16 0',loc:'M12 22s-8-8-8-13a8 8 0 1116 0c0 5-8 13-8 13zM12 11a2 2 0 100-4 2 2 0 000 4z',call:'M5 3h4l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4c-9 3-19-7-16-16z'};
@@ -97,7 +104,7 @@ const PAGES = {
   home(){
     add(card(el('p',t('hello'),'big'), el('p',data.config.mechanic)), oilCard()); upcoming();
     const g = el('div',null,'tiles');
-    ['book','me','loc','call'].forEach(k => { const b = el('button',t(k),k==='book'?'main':'',() => k==='call' ? location.href = 'tel:'+data.config.phone.replace(/\s/g,'') : open(k)); b.prepend(icon(k)); g.append(b); });
+    ['book','me','loc','call'].forEach(k => { const b = el('button',t(k),k==='book'?'main':'',() => open(k)); b.prepend(icon(k)); g.append(b); });
     add(g);
   },
   book(){
@@ -154,12 +161,20 @@ async function submit(btn){
     sel.services = []; sel.time = ''; step = 1; open('home'); say('✅ '+t('ok')+': '+q.date+' '+q.time);
   } catch (e) { btn.disabled = false; fail(e); }
 }
+const callBtn = () => el('button',t('call'),'',() => open('call'));
+PAGES.call = () => {
+  const n = data.config.phone, tel = link(t('call'),'tel:'+n.replace(/\s/g,''));
+  add(card(el('p',t('num'),'dim'), el('p',n,'big')));
+  if (API) add(el('p'), el('button',t('contact'),'main',async () => { say(t('wait')); try { data = await call({action:'contact'}); draw(); say(t('sent')); } catch (e) { fail(e); } }));
+  add(el('p'), el('button',t('copy'),'',async () => { try { await navigator.clipboard.writeText(n); say(t('copied')); } catch (e) { say(n); } }), tel);
+};
 function open(x){ tab = x; say(''); draw(); scrollTo(0,0); }
 function draw(){
   document.documentElement.lang = ['uz','ru','en'][L];
   $('lang').replaceChildren(...['O‘z','Ру','En'].map((n,i) => { const b = el('button',n,'',() => { L = i; set('lang',i); say(''); draw(); }); b.setAttribute('aria-pressed',i===L); return b; }));
   $('nav').replaceChildren(...['home','book','me','loc'].map(k => { const b = el('button',t(k),'',() => open(k)); b.prepend(icon(k)); b.setAttribute('aria-pressed',k===tab); return b; }));
   $('page').replaceChildren(); if (!API) add(el('p',t('demo'),'dim'));
+  if (outdated) add(card(el('p',t('old'))));
   PAGES[tab]();
 }
 draw();
