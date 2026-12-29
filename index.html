@@ -1,183 +1,224 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Moy almashtirish</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bobur Usta</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--soft:#f0f2f4;--ink:#000;--line:#4a4f55;--acc:#ffc400}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0e10;--soft:#1c2024;--ink:#fff;--line:#aab2ba}}
-html{font-size:20px}html.big{font-size:24px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
-main{max-width:480px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
-h2{font-size:1.2rem;margin:22px 0 8px}p{margin:8px 0}
-button,input,.btn{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:56px;padding:10px;width:100%}
-button{font-weight:600;cursor:pointer}
-.btn{display:block;text-align:center;text-decoration:none;font-weight:700;margin-top:10px}
-.main,[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#000;font-weight:800}
-.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));margin-top:8px}
-.col{display:grid;gap:8px}nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
-.box{background:var(--soft);border-radius:10px;padding:14px;margin-top:10px}
-#top{grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px}#top button{min-height:48px;font-size:17px;padding:4px}
-label{display:block;margin-top:10px;font-weight:600}
-.stick{height:22px;border:2px solid var(--line);border-radius:11px;overflow:hidden}.stick i{display:block;height:100%;background:var(--acc)}
-</style></head><body><main><div class="grid" id="top"></div><nav id="nav"></nav><p id="msg" role="status"></p><div id="page"></div></main><script>
+:root{color-scheme:light;--bg:#fff6dc;--ink:#3b2412;--sun:#ffb51f;--leaf:#1d7356;--white:#fffdf7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.4 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
+h1,h2{font-family:'Pixelify Sans',system-ui,sans-serif;line-height:1.15}h1{font-size:40px;margin:14px 0 2px}h2{font-size:25px;margin:22px 0 8px}p{margin:8px 0}
+button,input,.btn{font:inherit;color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:6px;min-height:58px;padding:10px;width:100%}
+button,.btn{font-weight:700;cursor:pointer;box-shadow:0 4px 0 var(--ink)}button:disabled{opacity:.5}
+.btn{display:block;text-align:center;text-decoration:none;margin-top:12px}
+.main{background:var(--sun)}[aria-pressed=true]{background:var(--leaf);color:#fff}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));margin:8px 0}.col{display:grid;gap:10px;margin:8px 0}
+label{display:block;font-weight:700;margin-top:10px}.box{background:var(--white);border-radius:6px;padding:14px;margin:10px 0;border:2px solid var(--sun)}
+canvas{width:100%;display:block;image-rendering:pixelated;border:3px solid var(--ink);border-radius:6px;background:#f3dca0;touch-action:manipulation}
+#msg{font-weight:700}small{display:block;font-size:14px;margin-top:18px}
+</style></head><body><main><div class="grid" id="lang"></div><h1>Bobur Usta</h1><div class="grid" id="nav"></div><p id="msg" role="status"></p><div id="page"></div></main><script>
 // Paste your Apps Script web app URL (ends with /exec) between the quotes.
 const API = '';
-const DEFAULT = {"shop":{"name":"Moy almashtirish","address":"Zarafshon, Navoiy","phone":"+998 00 000 00 00","lat":41.56617736287332,"lng":64.1952118941229},"services":[["oil",350000,["Moy va filtr almashtirish","Замена масла и фильтра","Oil and filter change"]],["air",80000,["Havo filtri","Воздушный фильтр","Air filter"]],["cabin",90000,["Salon filtri","Салонный фильтр","Cabin filter"]],["brake",60000,["Tormozni tekshirish","Проверка тормозов","Brake check"]],["coolant",50000,["Antifriz quyish","Долив антифриза","Coolant top-up"]]],"mechanics":["Usta 1","Usta 2"],"hours":[9,10,11,12,14,15,16,17],"cashback":0.05};
+const DEFAULT = {"phone":"+998 00 000 00 00","hours":[9,10,11,12,14,15,16,17],"prices":{"oil":0,"filter":0}};
+const SHOP = [41.56617736287332, 64.1952118941229];
 const T = {
-home:['Bosh sahifa','Главная','Home'],book:['Navbat olish','Записаться','Book'],calc:['Hisoblagich','Калькулятор','Calculator'],tips:['Maslahatlar','Советы','Advice'],admin:['Admin','Админ','Admin'],
-demo:['Sinov rejimi: navbat ustaxonaga yuborilmaydi.','Демо-режим: запись не отправляется в сервис.','Demo mode: bookings are not sent to the shop.'],
-mycar:['Mening mashinam','Моя машина','My car'],nocar:['Birinchi navbatdan so‘ng mashinangiz shu yerda ko‘rinadi.','Машина появится здесь после первой записи.','Your car appears here after your first booking.'],
-left:['Moy almashtirishgacha qoldi','До замены масла осталось','Oil change due in'],over:['Moy almashtirish muddati o‘tdi','Замена масла просрочена на','Oil change overdue by'],
-wait:['Moy holatini usta kiritadi.','Состояние масла внесёт мастер.','The mechanic will add the oil status.'],
-cash:['Keshbek','Кешбэк','Cashback'],call:['Qo‘ng‘iroq qilish','Позвонить','Call us'],map:['Xaritada ko‘rish','Открыть на карте','Open map'],
-s1:['1. Xizmatni tanlang','1. Выберите услугу','1. Choose services'],s2:['2. Kunni tanlang','2. Выберите день','2. Choose a day'],s3:['3. Usta va vaqt','3. Мастер и время','3. Mechanic and time'],s4:['4. Ma’lumotlaringiz','4. Ваши данные','4. Your details'],
-car:['Mashina rusumi','Модель машины','Car model'],plate:['Davlat raqami','Гос. номер','Plate number'],phone:['Telefon raqami','Номер телефона','Phone number'],
-send:['Navbatni tasdiqlash','Подтвердить запись','Confirm booking'],need:['Xizmat, vaqt va ma’lumotlarni to‘ldiring.','Выберите услугу, время и заполните данные.','Choose a service and time, then fill in your details.'],
-ok:['Navbat olindi','Вы записаны','Booked'],sending:['Yuborilmoqda…','Отправляется…','Sending…'],nofree:['Bo‘sh vaqt yo‘q. Boshqa kunni tanlang.','Нет свободного времени. Выберите другой день.','No free times. Pick another day.'],
-mine:['Navbatlarim','Мои записи','My bookings'],none:['Hozircha yo‘q.','Пока нет.','None yet.'],
-oilc:['Moyni qachon almashtirish kerak?','Когда менять масло?','When to change oil?'],lastkm:['Oxirgi almashtirishdagi probeg, km','Пробег при прошлой замене, км','Mileage at last change, km'],nowkm:['Hozirgi probeg, km','Текущий пробег, км','Current mileage, km'],day:['Kuniga necha km yurasiz?','Сколько км в день вы ездите?','Km driven per day'],
-type:['Moy turi','Тип масла','Oil type'],min:['Mineral','Минеральное','Mineral'],semi:['Yarim sintetik','Полусинтетика','Semi-synthetic'],syn:['Sintetik','Синтетика','Synthetic'],
-count:['Hisoblash','Рассчитать','Calculate'],fill:['Barcha kataklarni to‘g‘ri to‘ldiring.','Заполните все поля правильно.','Fill in all fields correctly.'],days:['Taxminan necha kundan keyin','Примерно через, дней','Roughly in, days'],
-manual:['Bu taxminiy hisob. Mashina qo‘llanmasini ham tekshiring.','Это примерный расчёт. Сверьтесь с руководством к машине.','This is an estimate. Check your car manual too.'],
-fuel:['Yoqilg‘i sarfi','Расход топлива','Fuel use'],km:['Yurilgan masofa, km','Пройдено, км','Distance driven, km'],lit:['Sarflangan yoqilg‘i (litr yoki m³)','Израсходовано топлива (л или м³)','Fuel used (litres or m³)'],price:['1 litr yoki m³ narxi','Цена за литр или м³','Price per litre or m³'],
-per:['100 km uchun sarf','Расход на 100 км','Use per 100 km'],perc:['100 km narxi','Стоимость 100 км','Cost per 100 km'],
-done:['Bajarildi','Выполнено','Done'],cancel:['Bekor qilish','Отменить','Cancel'],sure:['Tasdiqlash uchun yana bosing','Нажмите ещё раз','Tap again to confirm'],kmnow:['Mashina probegi, km','Пробег машины, км','Car mileage, km'],
-new:['yangi','новая','new'],cancelled:['bekor qilingan','отменена','cancelled'],myid:['Sizning Telegram ID','Ваш Telegram ID','Your Telegram ID'],err:['Ulanishda xatolik. Qayta urinib ko‘ring.','Ошибка связи. Попробуйте ещё раз.','Connection failed. Try again.']};
-const TIPS = [
-[['Moy chirog‘i (qizil) yonsa','Загорелась красная лампа масла','Red oil light is on'],['Xavfsiz to‘xtang, motorni o‘chiring va moy sathini tekshiring.','Безопасно остановитесь, заглушите двигатель и проверьте уровень масла.','Stop safely, switch off the engine and check the oil level.']],
-[['Motor qizib ketsa','Двигатель перегревается','Engine overheating'],['To‘xtang va motor sovishini kuting. Issiq radiator qopqog‘ini ochmang.','Остановитесь и дайте двигателю остыть. Не открывайте горячую крышку радиатора.','Stop and let it cool. Never open a hot radiator cap.']],
-[['Har oyda tekshiring','Проверяйте раз в месяц','Check every month'],['Moy, antifriz, tormoz suyuqligi, shinalar bosimi va chiroqlar.','Масло, антифриз, тормозную жидкость, давление в шинах и фары.','Oil, coolant, brake fluid, tyre pressure and lights.']],
-[['Shinalar bosimi','Давление в шинах','Tyre pressure'],['To‘g‘ri bosim haydovchi eshigidagi yorliqda yoki qo‘llanmada yozilgan.','Нужное давление указано на наклейке у двери водителя или в руководстве.','The correct value is on the driver door sticker or in the manual.']],
-[['Qishdan oldin','Перед зимой','Before winter'],['Akkumulyator, antifriz va shinalarni tekshiring.','Проверьте аккумулятор, антифриз и шины.','Check the battery, coolant and tyres.']]];
+book:['Navbat olish','Записаться','Book'],drive:['Yo‘lni o‘yin bilan o‘rganing','Найти дорогу: игра','Find the way: game'],
+hello:['Assalomu alaykum! Moy va filtrni almashtiramiz.','Здравствуйте! Меняем масло и фильтр.','Welcome! We change oil and filters.'],
+demo:['Sinov rejimi: navbat ustaxonaga bormaydi.','Демо-режим: запись не дойдёт до сервиса.','Demo mode: bookings do not reach the shop.'],
+s1:['1. Nima kerak?','1. Что нужно?','1. What do you need?'],oil:['Moy almashtirish','Замена масла','Oil change'],filter:['Filtr almashtirish','Замена фильтра','Filter change'],
+s2:['2. Qaysi kun?','2. Какой день?','2. Which day?'],s3:['3. Soat nechada?','3. Во сколько?','3. What time?'],s4:['4. Siz haqingizda','4. О вас','4. About you'],
+car:['Mashina va raqami','Машина и номер','Car and plate'],phone:['Telefon raqamingiz','Ваш телефон','Your phone'],send:['Tasdiqlash','Подтвердить','Confirm'],
+need:['Xizmat va vaqtni tanlang, ma’lumotni yozing.','Выберите услугу и время, заполните данные.','Choose a service and time, and fill in your details.'],
+ok:['Navbat olindi','Вы записаны','Booked'],wait:['Kuting…','Подождите…','Please wait…'],err:['Aloqa yo‘q. Qayta urinib ko‘ring.','Нет связи. Попробуйте ещё раз.','No connection. Try again.'],
+nofree:['Bu kunda bo‘sh vaqt yo‘q.','В этот день нет свободного времени.','No free time on this day.'],mine:['Sizning navbatingiz','Ваша запись','Your booking'],
+cancel:['Bekor qilish','Отменить','Cancel'],again:['Yana bosing: bekor qilinadi','Нажмите ещё раз для отмены','Tap again to cancel'],call:['Qo‘ng‘iroq qilish','Позвонить','Call'],
+pick:['Xaritada turgan joyingizni bosing','Нажмите на карте, где вы находитесь','Tap the map where you are'],go:['Haydash','Поехали','Drive'],stop:['To‘xtash','Стоп','Stop'],dodge:['Aylanib o‘tish','Объехать','Go around'],
+o0:['Oldinda konus!','Впереди конус!','Cone ahead!'],o1:['Yo‘lda tuya!','На дороге верблюд!','Camel on the road!'],o2:['Chuqur!','Яма!','Pothole!'],
+arr:['Xush kelibsiz! Men ustaman. Sizni kutyapmiz.','Добро пожаловать! Я мастер. Ждём вас.','Welcome! I am the mechanic. Come in.'],
+real:['Haqiqiy yo‘l (Google Maps)','Настоящий маршрут (Google Maps)','Real route (Google Maps)'],way:['Yo‘lingizdagi ko‘chalar','Улицы по пути','Streets on your way'],
+loading:['Xarita yuklanmoqda…','Карта загружается…','Loading the map…'],fake:['Haqiqiy xarita yuklanmadi. Bu namuna, haqiqiy ko‘chalar emas.','Настоящая карта не загрузилась. Это образец, не настоящие улицы.','The real map did not load. This is a sample, not real streets.'],
+again2:['Boshqa joydan boshlash','Начать из другого места','Start from another place']};
 const tg = window.Telegram && Telegram.WebApp; if (tg) { tg.ready(); tg.expand(); }
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const set = (k,v) => { try { localStorage.setItem(k,v); } catch (e) {} };
-let L = +get('lang') || 0, tab = 'home', ready = !API, note = '';
-let data = {config:DEFAULT, cashback:0, cars:[], bookings:[], taken:[], queue:[], admin:!API};
-const $ = id => document.getElementById(id);
-const t = k => T[k] ? T[k][L] : k;
+let L = +get('lang') || 0, tab = 'book', ready = !API, timer = 0, roads = null;
+let data = {config:DEFAULT, taken:[], mine:[]};
+const $ = id => document.getElementById(id), t = k => T[k][L];
 const el = (tag,text,cls,fn) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (fn) e.onclick = fn; return e; };
-const box = (...a) => { const b = el('div',null,'box'); b.append(...a); return b; };
-const add = (...a) => $('page').append(...a);
-const money = n => Number(n).toLocaleString('ru-RU') + ' so‘m';
-const pad = n => String(n).padStart(2,'0');
-const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const sel = {services:[], date:iso(new Date(Date.now()+864e5)), mechanic:DEFAULT.mechanics[0], time:''};
-const say = s => { $('msg').textContent = s; if (s) $('msg').scrollIntoView({block:'nearest'}); };
-function field(id, key, type){
-  const l = el('label', t(key)), i = el('input'); i.id = id; i.type = type || 'text'; if (type === 'number') i.inputMode = 'decimal';
-  i.value = get(id); i.maxLength = 40; i.oninput = () => set(id, i.value); l.append(i); return l;
+const add = (...a) => $('page').append(...a), say = s => { $('msg').textContent = s; if (s) $('msg').scrollIntoView({block:'nearest'}); };
+const pad = n => String(n).padStart(2,'0'), iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const sel = {services:[], date:iso(new Date(Date.now()+864e5)), time:''};
+function link(text, href, cls){
+  const a = el('a',text,'btn '+(cls||'')); a.href = href;
+  if (href.startsWith('http')) { a.target = '_blank'; a.onclick = e => { if (tg && tg.initData) { e.preventDefault(); tg.openLink(href); } }; }
+  return a;
 }
+const callBtn = () => link(t('call')+' '+data.config.phone, 'tel:'+data.config.phone.replace(/\s/g,''));
+const realBtn = () => link(t('real'), 'https://www.google.com/maps/dir/?api=1&destination='+SHOP.join(','));
 function pick(items, on, fn, cls){
-  const g = el('div',null,cls || 'grid');
-  items.forEach(([v,label]) => { const b = el('button',label,'',() => fn(v)); b.setAttribute('aria-pressed', on(v)); g.append(b); });
+  const g = el('div',null,cls||'grid');
+  items.forEach(([v,n]) => { const b = el('button',n,'',() => { fn(v); draw(); }); b.setAttribute('aria-pressed',on(v)); g.append(b); });
   return g;
 }
-function home(){
-  add(el('h2',t('mycar')));
-  data.cars.forEach(c => {
-    const b = box(el('b',c.car+', '+c.plate)), km = +c.mileage, last = +c.lastOilKm, every = +c.intervalKm;
-    if (km && last && every) {
-      const left = last+every-km, bar = el('div',null,'stick'), f = el('i'); f.style.width = Math.max(0,Math.min(100,left/every*100))+'%'; bar.append(f);
-      b.append(bar, el('p', t(left>0?'left':'over')+': '+Math.abs(left)+' km'));
-    } else b.append(el('p',t('wait')));
-    if (c.note) b.append(el('p',c.note)); add(b);
-  });
-  if (!data.cars.length) add(box(el('p',t('nocar'))));
-  add(box(el('b',t('cash')+': '+money(data.cashback))), el('button',t('book'),'main',() => go('book')));
-  const s = data.config.shop, map = el('a',t('map'),'btn'), tel = el('a',t('call'),'btn');
-  map.href = 'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng; map.target = '_blank';
-  map.onclick = e => { if (tg && tg.initData) { e.preventDefault(); tg.openLink(map.href); } };
-  tel.href = 'tel:'+s.phone.replace(/\s/g,'');
-  add(el('h2',s.name), el('p',s.address), el('p',s.phone), map, tel);
+function field(id){ const l = el('label',t(id)), i = el('input'); i.id = id; i.value = get(id); i.maxLength = 40; if (id==='phone') i.type = 'tel'; i.oninput = () => set(id,i.value); l.append(i); return l; }
+async function call(body){
+  const r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+const fail = e => say(e instanceof TypeError ? t('err') : e.message);
+async function submit(btn){
+  const q = {action:'book', ...sel, car:get('car').trim(), phone:get('phone').trim()};
+  if (!q.services.length || !q.time || !q.car || !q.phone) return say(t('need'));
+  if (!ready) return say(t('err'));
+  btn.disabled = true; say(t('wait'));
+  try {
+    if (API) data = await call(q);
+    else { data.mine.push({id:String(Date.now()), date:q.date, time:q.time, services:q.services.map(s => T[s][0]).join(', ')}); data.taken.push(q.date+'|'+q.time); }
+    sel.services = []; sel.time = ''; draw(); say('✅ '+t('ok')+': '+q.date+' '+q.time); scrollTo(0,0);
+  } catch (e) { btn.disabled = false; fail(e); }
 }
 function book(){
   const c = data.config, now = new Date();
-  add(el('h2',t('s1')), pick(c.services.map(s => [s[0], s[2][L]+' · '+money(s[1])]), v => sel.services.includes(v), v => { sel.services = sel.services.includes(v) ? sel.services.filter(x => x!==v) : [...sel.services,v]; draw(); }, 'col'));
-  const days = [...Array(7)].map((_,i) => { const d = new Date(Date.now()+i*864e5); return [iso(d), pad(d.getDate())+'.'+pad(d.getMonth()+1)]; });
-  add(el('h2',t('s2')), pick(days, v => v===sel.date, v => { sel.date = v; sel.time = ''; draw(); }));
-  add(el('h2',t('s3')), pick(c.mechanics.map(m => [m,m]), v => v===sel.mechanic, v => { sel.mechanic = v; sel.time = ''; draw(); }));
-  const free = c.hours.filter(h => sel.date > iso(now) || h > now.getHours()).map(h => h+':00').filter(h => !data.taken.includes(sel.date+'|'+h+'|'+sel.mechanic));
-  add(free.length ? pick(free.map(h => [h,h]), v => v===sel.time, v => { sel.time = v; draw(); }) : el('p',t('nofree')));
-  const total = c.services.filter(s => sel.services.includes(s[0])).reduce((a,s) => a+s[1], 0);
-  const send = el('button', t('send')+(total?' · '+money(total):''), 'main', () => submit(send));
-  send.id = 'send';
-  add(el('h2',t('s4')), field('car','car'), field('plate','plate'), field('phone','phone','tel'), el('p'), send, el('h2',t('mine')));
-  data.bookings.forEach(b => add(box(el('p',b.date+' '+b.time+', '+b.mechanic), el('p',money(b.total)+' · '+t(b.status.toLowerCase())))));
-  if (!data.bookings.length) add(el('p',t('none')));
-}
-async function call(body){
-  const r = await fetch(API, {method:'POST', body:JSON.stringify({...body, initData: tg ? tg.initData : ''})});
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
-}
-async function submit(btn){
-  const q = {action:'book', ...sel, car:get('car').trim(), plate:get('plate').trim(), phone:get('phone').trim()};
-  if (!q.services.length || !q.time || !q.car || !q.plate || !q.phone) return say(t('need'));
-  if (!ready) return say(t('err'));
-  btn.disabled = true; say(t('sending'));
-  try {
-    if (API) data = await call(q);
-    else {
-      const total = data.config.services.filter(s => q.services.includes(s[0])).reduce((a,s) => a+s[1], 0);
-      const b = {id:String(Date.now()), date:q.date, time:q.time, mechanic:q.mechanic, total, status:'new', car:q.car, plate:q.plate, phone:q.phone, name:'Demo', services:data.config.services.filter(s => q.services.includes(s[0])).map(s => s[2][0]).join(', ')};
-      data.bookings.push(b); data.queue.push(b); data.taken.push(q.date+'|'+q.time+'|'+q.mechanic); data.cars = [{car:q.car,plate:q.plate}];
-    }
-    sel.services = []; sel.time = ''; draw(); say('✅ '+t('ok')+': '+q.date+' '+q.time);
-  } catch (e) { btn.disabled = false; say(e instanceof TypeError ? t('err') : e.message); }
-}
-function calc(){
-  const num = id => Number(get(id).replace(',','.'));
-  const out = el('div'), type = +get('type') || 7000;
-  add(el('h2',t('oilc')), el('label',t('type')), pick([[5000,'min'],[7000,'semi'],[10000,'syn']].map(([v,k]) => [v,t(k)+' · '+v+' km']), v => v===type, v => { set('type',v); draw(); }, 'col'),
-    field('last','lastkm','number'), field('now','nowkm','number'), field('daily','day','number'), el('p'),
-    el('button',t('count'),'main',() => {
-      const last = num('last'), now = num('now'), day = num('daily');
-      if (!(last>0 && now>=last && day>0)) return out.replaceChildren(box(t('fill')));
-      const left = last+type-now;
-      out.replaceChildren(box(el('b',t(left>0?'left':'over')+': '+Math.abs(left)+' km'), el('p', left>0 ? t('days')+': '+Math.floor(left/day) : ''), el('p',t('manual'))));
-    }), out);
-  const out2 = el('div');
-  add(el('h2',t('fuel')), field('km','km','number'), field('lit','lit','number'), field('price','price','number'), el('p'),
-    el('button',t('count'),'main',() => {
-      const km = num('km'), l = num('lit'), p = num('price');
-      if (!(km>0 && l>0 && p>0)) return out2.replaceChildren(box(t('fill')));
-      const per = l/km*100;
-      out2.replaceChildren(box(el('p',t('per')+': '+per.toFixed(1)), el('b',t('perc')+': '+money(Math.round(per*p)))));
-    }), out2);
-}
-function tips(){ add(el('h2',t('tips'))); TIPS.forEach(([h,p]) => add(box(el('b',h[L]), el('p',p[L])))); }
-function admin(){
-  add(el('h2',t('admin')+' · '+data.queue.length));
-  data.queue.forEach(b => {
-    const km = el('input'); km.type = 'number'; km.inputMode = 'numeric';
-    const lab = el('label',t('kmnow')); lab.append(km);
-    const tel = el('a',b.phone,'btn'); tel.href = 'tel:'+b.phone.replace(/\s/g,'');
-    const act = (status,key,cls) => { let armed = false; const x = el('button',t(key),cls,async () => {
-      if (!armed) { armed = true; x.textContent = t('sure'); return; }
+  add(el('p',t('hello')));
+  data.mine.forEach(b => {
+    const box = el('div',null,'box'); let armed = false;
+    const x = el('button',t('cancel'),'',async () => {
+      if (!armed) { armed = true; x.textContent = t('again'); return; }
       x.disabled = true;
       try {
-        if (API) data = await call({action:'admin', id:b.id, status, mileage:km.value});
-        else { b.status = status; data.queue = data.queue.filter(y => y!==b); }
-        draw();
-      } catch (e) { x.disabled = false; say(e.message); }
-    }); return x; };
-    const row = el('div',null,'grid'); row.append(act('done','done','main'), act('cancelled','cancel',''));
-    add(box(el('b',b.date+' '+b.time+' · '+b.mechanic), el('p',b.car+', '+b.plate), el('p',b.name), el('p',b.services), tel, lab, row));
+        if (API) data = await call({action:'cancel',id:b.id});
+        else { data.mine = data.mine.filter(m => m!==b); data.taken = data.taken.filter(s => s!==b.date+'|'+b.time); }
+        say(''); draw();
+      } catch (e) { x.disabled = false; fail(e); }
+    });
+    box.append(el('b',t('mine')+': '+b.date+', '+b.time), el('p',b.services), x); add(box);
   });
-  if (!data.queue.length) add(el('p',t('none')));
+  add(el('h2',t('s1')), pick(['oil','filter'].map(k => [k, t(k)+(c.prices[k] ? ' · '+c.prices[k].toLocaleString('ru-RU')+' so‘m' : '')]), v => sel.services.includes(v), v => sel.services = sel.services.includes(v) ? sel.services.filter(x => x!==v) : [...sel.services,v], 'col'));
+  add(el('h2',t('s2')), pick([...Array(6)].map((_,i) => { const d = new Date(Date.now()+i*864e5); return [iso(d), pad(d.getDate())+'.'+pad(d.getMonth()+1)]; }), v => v===sel.date, v => { sel.date = v; sel.time = ''; }));
+  const free = c.hours.filter(h => sel.date > iso(now) || h > now.getHours()).map(h => h+':00').filter(h => !data.taken.includes(sel.date+'|'+h));
+  add(el('h2',t('s3')), free.length ? pick(free.map(h => [h,h]), v => v===sel.time, v => sel.time = v) : el('p',t('nofree')));
+  const b = el('button',t('send'),'main',() => submit(b)); b.id = 'send';
+  add(el('h2',t('s4')), field('car'), field('phone'), el('p'), b, callBtn(), realBtn());
 }
-const PAGES = {home,book,calc,tips,admin};
-function go(x){ tab = x; say(''); draw(); scrollTo(0,0); }
+// ---------- map and driving game ----------
+const xy = (lat,lon) => [(lon-SHOP[1])*111320*Math.cos(SHOP[0]*Math.PI/180), (SHOP[0]-lat)*110540];
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function graph(ways, fake){
+  const P = new Map(), N = new Map(), lines = [];
+  ways.forEach(w => {
+    lines.push(w.pts);
+    w.ids.forEach((id,i) => { P.set(id,w.pts[i]); if (!N.has(id)) N.set(id,[]); if (i) { const a = w.ids[i-1], d = dist(w.pts[i-1],w.pts[i]); N.get(a).push([id,d,w.name]); N.get(id).push([a,d,w.name]); } });
+  });
+  let end; P.forEach((p,id) => { if (end === undefined || dist(p,[0,0]) < dist(P.get(end),[0,0])) end = id; });
+  // shortest paths from the shop to every point
+  const D = new Map([[end,0]]), next = new Map(), heap = [[0,end]];
+  const push = x => { heap.push(x); let i = heap.length-1; while (i) { const p = (i-1)>>1; if (heap[p][0] <= heap[i][0]) break; [heap[p],heap[i]] = [heap[i],heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let m = i; for (const c of [2*i+1,2*i+2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === i) break; [heap[m],heap[i]] = [heap[i],heap[m]]; i = m; } } return top; };
+  while (heap.length) { const [d,u] = pop(); if (d > D.get(u)) continue; for (const [v,w,name] of N.get(u)) if (!D.has(v) || d+w < D.get(v)) { D.set(v,d+w); next.set(v,[u,name]); push([d+w,v]); } }
+  return {P, D, next, end, lines, fake};
+}
+function sample(){
+  const ways = [], at = (i,j) => [i*300, j*300];
+  for (let i=-4;i<=4;i++) for (const v of [0,1]) { const c = [...Array(9)].map((_,k) => v ? [k-4,i] : [i,k-4]); ways.push({ids:c.map(p => p.join()), pts:c.map(p => at(...p)), name:''}); }
+  return graph(ways, true);
+}
+async function loadRoads(){
+  const q = `[out:json][timeout:20];way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"](around:4000,${SHOP});out geom;`;
+  try {
+    let j; try { j = JSON.parse(get('osm')); } catch (e) {}
+    if (!j) {
+      const stop = new AbortController(), id = setTimeout(() => stop.abort(), 25000);
+      const r = await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q}),signal:stop.signal}); clearTimeout(id);
+      j = (await r.json()).elements.filter(w => w.geometry).map(w => ({ids:w.nodes, geo:w.geometry.map(g => [g.lat,g.lon]), name:(w.tags && (w.tags['name:uz']||w.tags.name))||''}));
+      if (!j.length) throw new Error('empty');
+      set('osm', JSON.stringify(j));
+    }
+    return graph(j.map(w => ({ids:w.ids, name:w.name, pts:w.geo.map(g => xy(...g))})));
+  } catch (e) { return sample(); }
+}
+const W = 200, H = 240;
+function sprite(c, rows, x, y, k){
+  const col = {r:'#d8432f',k:'#2b1a0e',w:'#fff',b:'#6ec6ff',y:'#ffb51f',g:'#1d7356',s:'#e8b07a',o:'#f47b20',n:'#9a6a35'};
+  rows.forEach((r,j) => [...r].forEach((ch,i) => { if (col[ch]) { c.fillStyle = col[ch]; c.fillRect(Math.round(x-r.length*k/2)+i*k, Math.round(y-rows.length*k/2)+j*k, k, k); } }));
+}
+const CAR = ['..rrrr..','.rbbbbr.','rrrrrrrr','ryrrrryr','.kk..kk.'];
+const SHOPPIX = ['...gggg...','.gggggggg.','gggggggggg','.wwwwwwww.','.wkkwwbbw.','.wkkwwbbw.','.wkkwwwww.'];
+const USTA = ['...gggg...','..gggggg..','..ssssss..','..skssks..','..ssssss..','..skkkks..','...ssss...','.gggyyggg.','gggggygggg','sggggggggs'];
+const OBST = [['...o...','..www..','..ooo..','.wwwww.','ooooooo'],['......nn.','..n...nn.','.nnn.nn..','nnnnnnn..','.nnnnn...','.n...n...'],['..kkkk..','kkkkkkkk','.kkkkkk.']];
+function paint(c, G, cam, scale, route){
+  c.fillStyle = '#f3dca0'; c.fillRect(0,0,W,H);
+  const at = p => [Math.round((p[0]-cam[0])*scale+W/2), Math.round((p[1]-cam[1])*scale+H/2)];
+  const line = (pts,color,width) => { c.strokeStyle = color; c.lineWidth = width; c.beginPath(); pts.forEach((p,i) => c[i?'lineTo':'moveTo'](...at(p))); c.stroke(); };
+  c.lineCap = 'square';
+  G.lines.forEach(l => line(l,'#a58a66',Math.max(1,Math.round(14*scale))));
+  if (route) line(route,'#e2571e',Math.max(2,Math.round(7*scale)));
+  sprite(c, SHOPPIX, ...at([0,0]), 2);
+  return at;
+}
+async function drive(){
+  add(el('p',t('loading')));
+  const mine = $('page').lastChild;
+  if (!roads || roads.fake) roads = await loadRoads();
+  if (tab !== 'drive' || !mine.isConnected) return;
+  mine.remove();
+  const G = roads, info = el('p',t('pick'),'box'), cv = el('canvas'), c = cv.getContext('2d'), ctrl = el('div',null,'col');
+  cv.width = W; cv.height = H; cv.setAttribute('aria-label',t('pick'));
+  let far = 400; G.D.forEach((_,id) => { const p = G.P.get(id); far = Math.max(far, Math.abs(p[0]), Math.abs(p[1])); });
+  const scale = Math.min(W,H)/2/far*.95;
+  paint(c,G,[0,0],scale);
+  add(info); if (G.fake) add(el('p',t('fake'),'box')); add(cv, ctrl, realBtn());
+  if (!G.fake) add(el('small','© OpenStreetMap contributors'));
+  cv.onclick = e => {
+    cv.onclick = null;
+    const r = cv.getBoundingClientRect(), tap = [((e.clientX-r.left)/r.width*W-W/2)/scale, ((e.clientY-r.top)/r.height*H-H/2)/scale];
+    let from; G.D.forEach((_,id) => { if (id !== G.end && (from === undefined || dist(G.P.get(id),tap) < dist(G.P.get(from),tap))) from = id; });
+    const route = [G.P.get(from)], names = [''], streets = [];
+    for (let u = from; u !== G.end;) { const [v,name] = G.next.get(u); route.push(G.P.get(v)); names.push(name); if (name && !streets.includes(name)) streets.push(name); u = v; }
+    const len = route.reduce((s,p,i) => i ? s+dist(route[i-1],p) : 0, 0);
+    const where = d => { for (let i=1;i<route.length;i++) { const s = dist(route[i-1],route[i]); if (d <= s && s) return [[0,1].map(k => route[i-1][k]+(route[i][k]-route[i-1][k])*d/s), names[i]]; d -= s; } return [route[route.length-1], names[names.length-1]]; };
+    const obst = [.25,.5,.75].map((f,i) => ({d:len*f, i, done:false}));
+    let done = 0, on = false;
+    const zoom = .55;
+    const show = () => {
+      const [pos,name] = where(done), at = paint(c,G,pos,zoom,route);
+      obst.forEach(o => { if (!o.done) sprite(c, OBST[o.i], ...at(where(o.d)[0]), 3); });
+      sprite(c, CAR, ...at(pos), 3);
+      return name;
+    };
+    const halt = () => { clearInterval(timer); on = false; };
+    const go = el('button',t('go'),'main'), dodge = el('button',t('dodge'),'main'); dodge.hidden = true;
+    const tick = () => {
+      done = Math.min(len, done+len/220);
+      const o = obst.find(o => !o.done && done >= o.d-30/zoom);
+      if (o) { done = Math.max(0,o.d-30/zoom); halt(); go.hidden = true; dodge.hidden = false; }
+      const name = show(); info.textContent = o ? t('o'+o.i) : (name || t('go'))+' · '+Math.round(len-done)+' m';
+      if (done >= len) arrive();
+    };
+    const start = () => { halt(); on = true; go.textContent = t('stop'); timer = setInterval(tick,70); };
+    go.onclick = () => on ? (halt(), go.textContent = t('go')) : start();
+    dodge.onclick = () => { obst.find(o => !o.done).done = true; dodge.hidden = true; go.hidden = false; start(); };
+    function arrive(){
+      halt(); c.fillStyle = '#ffd978'; c.fillRect(0,0,W,H);
+      sprite(c,SHOPPIX,100,55,8); sprite(c,USTA,100,170,10);
+      info.textContent = t('arr');
+      ctrl.replaceChildren(callBtn(), el('button',t('book'),'main',() => open('book')));
+      if (streets.length) ctrl.append(el('h2',t('way')), el('p',streets.join(' → ')));
+      ctrl.append(el('button',t('again2'),'',() => open('drive')));
+    }
+    ctrl.replaceChildren(go,dodge); show(); info.textContent = Math.round(len)+' m';
+  };
+}
+function open(x){ tab = x; say(''); draw(); scrollTo(0,0); }
 function draw(){
+  clearInterval(timer);
   document.documentElement.lang = ['uz','ru','en'][L];
-  $('top').replaceChildren(...['O‘zbek','Рус','Eng'].map((n,i) => { const b = el('button',n,'',() => { L = i; set('lang',i); say(''); draw(); }); b.setAttribute('aria-pressed',i===L); return b; }),
-    el('button','A+','',() => { set('big', document.documentElement.classList.toggle('big') ? '1' : ''); }));
-  $('nav').replaceChildren(...Object.keys(PAGES).filter(k => k!=='admin' || data.admin).map(k => { const b = el('button',t(k),'',() => go(k)); b.setAttribute('aria-pressed',k===tab); return b; }));
-  $('page').replaceChildren(); if (!API) add(el('p',t('demo')));
-  PAGES[tab]();
+  $('lang').replaceChildren(...['O‘zbek','Рус','Eng'].map((n,i) => { const b = el('button',n,'',() => { L = i; set('lang',i); say(''); draw(); }); b.setAttribute('aria-pressed',i===L); return b; }));
+  $('nav').replaceChildren(...['book','drive'].map(k => { const b = el('button',t(k),'',() => open(k)); b.setAttribute('aria-pressed',k===tab); return b; }));
+  $('page').replaceChildren();
+  if (!API) add(el('p',t('demo')));
+  if (tab === 'book') book(); else drive();
   const id = tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id;
-  if (tab === 'tips' && id) add(el('p',t('myid')+': '+id));
+  if (id && tab === 'book') add(el('small','ID: '+id));
 }
-if (get('big')) document.documentElement.classList.add('big');
 draw();
-if (API) call({action:'state'}).then(j => { data = j; ready = true; draw(); }).catch(() => say(t('err')));
+if (API) call({action:'state'}).then(j => { data = j; ready = true; draw(); }).catch(fail);
 </script></body></html>
