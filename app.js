@@ -11,6 +11,9 @@ deal:['Aksiya','Акция','Offer'],news:['Aksiya xabarlari','Сообщени�
 auth:['Bot tasdiqlanmadi: ilovani botdan qayta oching yoki BOT_TOKEN ni tekshiring.','Бот не подтверждён: откройте приложение из бота заново или проверьте BOT_TOKEN.','Bot not verified: reopen the app from the bot, or check BOT_TOKEN.'],
 cta:['Navbat olish','Записаться','Book a visit'],
 cash:['Keshbek','Кешбэк','Cashback'],code:['Sizning kodingiz: ustaga ayting','Ваш код: назовите мастеру','Your code: tell the mechanic'],
+qr:['Ustaga shu kodni ko‘rsating','Покажите этот код мастеру','Show this code to the mechanic'],scan:['Mijoz QR kodini skanerlash','Сканировать QR клиента','Scan customer QR'],admin:['Usta bo‘limi','Раздел мастера','Mechanic area'],
+typecode:['yoki kodni yozing','или введите код','or type the code'],find:['Topish','Найти','Find'],date:['Sana','Дата','Date'],oilname:['Moy nomi','Название масла','Oil name'],km:['Probeg, km','Пробег, км','Mileage, km'],bonus:['Keshbek, so‘m (ixtiyoriy)','Кешбэк, сум (необязательно)','Cashback, UZS (optional)'],
+sign:['Usta imzosi','Подпись мастера','Mechanic’s signature'],clear:['Tozalash','Очистить','Clear'],save:['Saqlash','Сохранить','Save'],saved:['Saqlandi','Сохранено','Saved'],fill:['Barcha kerakli maydonlarni to‘ldiring va imzo qo‘ying.','Заполните поля и поставьте подпись.','Fill in the fields and sign.'],
 demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
 hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
 nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
@@ -45,14 +48,15 @@ function pick(items, on, fn, cls){
   return g;
 }
 function field(id){ const l = el('label',t(id)), i = el('input'); i.id = id; i.value = get(id); i.maxLength = 40; if (id==='phone') i.type = 'tel'; i.oninput = () => set(id,i.value); l.append(i); return l; }
-let outdated = false;
-async function call(body){
+let outdated = false, adm = {};
+async function call(body, raw){
   let r, j;
   try { r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})}); } catch (e) { throw new Error(t('err')); }
   try { j = await r.json(); } catch (e) { throw new Error(t('access')); }
   if (j.error) throw new Error(j.error === 'Ilovani botdan qayta oching.' ? t('auth') : j.error);
+  if (raw) return j;
   outdated = !j.history;
-  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false, code:j.code||'', cash:j.cash||0};
+  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false, code:j.code||'', cash:j.cash||0, admin:!!j.admin};
 }
 const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
 function plateValue(){
@@ -94,8 +98,42 @@ function oilCard(){
   }
   d.classList.add('hero'); return d;
 }
+function qrBox(code){
+  const box = el('div',null,'qr');
+  if (window.QRCode) new QRCode(box, {text:'BU:'+code, width:200, height:200, correctLevel:QRCode.CorrectLevel.M});
+  return box;
+}
+async function findCustomer(value){
+  const code = String(value).trim().replace(/^BU:/,'');
+  if (!/^\d{3,8}$/.test(code)) return say(t('need'));
+  say(t('wait'));
+  try {
+    const c = (await call({action:'find',code}, true)).customer;
+    adm = {...c, services:['oil'], date:iso(new Date()), oil:'', km:'', cashback:'', mechanic:get('mechanic') || data.config.mechanic, requestId:Date.now()+'-'+Math.random().toString(36).slice(2,8)};
+    open('admin');
+  } catch (e) { fail(e); }
+}
+function scan(){
+  tg.showScanQrPopup({text:t('scan')}, v => { if (!/^BU:\d+$/.test(v)) return false; findCustomer(v); return true; });
+}
+function admInput(key, label, type, list){
+  const l = el('label',t(label)), i = el('input'); i.id = 'a_'+key; i.type = type || 'text'; i.value = adm[key]||''; i.maxLength = 40; i.oninput = () => adm[key] = i.value; l.append(i);
+  if (list) { const d = el('datalist'); d.id = 'dl_'+key; list.forEach(v => d.append(el('option',v))); i.setAttribute('list',d.id); l.append(d); }
+  return l;
+}
+function signPad(){
+  const c = el('canvas',null,'sign'), x = c.getContext('2d'); c.width = 300; c.height = 120;
+  let down = false;
+  const reset = () => { x.fillStyle = '#fff'; x.fillRect(0,0,300,120); x.lineWidth = 3; x.lineCap = 'round'; x.strokeStyle = '#064f6e'; adm.signed = false; };
+  const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX-r.left)*300/r.width, (e.clientY-r.top)*120/r.height]; };
+  c.onpointerdown = e => { e.preventDefault(); down = true; try { c.setPointerCapture(e.pointerId); } catch (er) {} x.beginPath(); x.moveTo(...at(e)); };
+  c.onpointermove = e => { if (!down) return; x.lineTo(...at(e)); x.stroke(); adm.signed = true; };
+  c.onpointerup = c.onpointercancel = () => down = false;
+  reset(); return {canvas:c, reset};
+}
+function signImg(src){ const i = el('img',null,'sign'); i.alt = t('sign'); i.src = src; return i; }
 function cashCard(){
-  return card(el('p',t('cash'),'dim'), el('p',Number(data.cash).toLocaleString('ru-RU')+' so‘m','big'), el('p',t('code'),'dim'), el('p',data.code,'big'));
+  return card(el('p',t('cash'),'dim'), el('p',Number(data.cash).toLocaleString('ru-RU')+' so‘m','big'), el('p',t('qr'),'dim'), qrBox(data.code), el('p',data.code,'big'));
 }
 function upcoming(){
   data.mine.forEach(b => {
@@ -116,6 +154,7 @@ const PAGES = {
   home(){
     add(el('p',t('hello'))); add(oilCard());
     const b = el('button',t('cta'),'main cta',() => open('book')); b.prepend(icon('book')); add(b);
+    if (data.admin) add(el('p'), el('button',t('admin'),'main',() => open('admin')));
     upcoming();
     if (data.code) add(cashCard());
     const g = el('div',null,'tiles');
@@ -152,7 +191,7 @@ const PAGES = {
     add(card(el('p',(u && u.first_name) || t('me'),'big'), el('p',[get('car'),plateValue()].filter(Boolean).join(' · ')), el('p',get('phone'))));
     if (data.code) add(cashCard());
     add(oilCard());
-    if (h) add(card(el('p',t('last'),'dim'), el('p',h.date,'big'), el('p',t('otype')+': '+(h.oilType||'—')), el('p',t('master')+': '+h.mechanic), callBtn()));
+    if (h) add(card(el('p',t('last'),'dim'), el('p',h.date,'big'), el('p',t('otype')+': '+(h.oilType||'—')), el('p',t('master')+': '+h.mechanic), ...(h.km ? [el('p',t('km')+': '+h.km)] : []), ...(String(h.sign).startsWith('data:image/png;base64,') ? [signImg(h.sign)] : []), callBtn()));
     else add(card(el('p',t('master'),'dim'), el('p',data.config.mechanic,'big'), callBtn()));
     upcoming();
     if (data.history.length) add(card(el('p',t('hist'),'dim'), ...data.history.map(x => el('p',x.date+' · '+x.services+' · '+x.plate))));
@@ -185,6 +224,30 @@ PAGES.call = () => {
   add(card(el('p',t('num'),'dim'), el('p',n,'big')));
   if (API) add(el('p'), el('button',t('contact'),'main',async () => { say(t('wait')); try { data = await call({action:'contact'}); draw(); say(t('sent')); } catch (e) { fail(e); } }));
   add(el('p'), el('button',t('copy'),'',async () => { try { await navigator.clipboard.writeText(n); say(t('copied')); } catch (e) { say(n); } }), tel);
+};
+PAGES.admin = () => {
+  if (!data.admin) return;
+  if (tg && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  add(el('h2',t('admin')));
+  if (tg && tg.showScanQrPopup && tg.isVersionAtLeast && tg.isVersionAtLeast('6.4')) add(el('button',t('scan'),'main cta',scan));
+  const i = el('input'); i.id = 'codein'; i.inputMode = 'numeric';
+  const l = el('label',t('typecode')); l.append(i); add(l, el('p'), el('button',t('find'),'',() => findCustomer(i.value)));
+  if (!adm.code) return;
+  const pad = signPad();
+  const save = el('button',t('save'),'main cta', async () => {
+    if (!adm.services.length || !adm.car || !adm.plate || !adm.mechanic || (adm.services.includes('oil') && !adm.oil) || !adm.signed) return say(t('fill'));
+    save.disabled = true; say(t('wait'));
+    try {
+      set('mechanic', adm.mechanic);
+      data = await call({action:'visit', ...adm, signature:pad.canvas.toDataURL('image/png')});
+      adm = {}; draw(); say('✅ '+t('saved')); scrollTo(0,0);
+    } catch (e) { save.disabled = false; fail(e); }
+  });
+  save.id = 'save';
+  add(card(el('p',adm.name,'big'), el('p',[adm.phone, t('cash')+': '+adm.cash].filter(Boolean).join(' · '))),
+    pick(['oil','filter'].map(k => [k,t(k)]), v => adm.services.includes(v), v => adm.services = adm.services.includes(v) ? adm.services.filter(y => y!==v) : [...adm.services,v], 'col'),
+    card(admInput('date','date','date'), admInput('oil','oilname','text',data.config.oilTypes||[]), admInput('km','km','number'), admInput('car','car'), admInput('plate','plate'), admInput('mechanic','master'), admInput('cashback','bonus','number'),
+      el('label',t('sign')), pad.canvas, el('button',t('clear'),'',pad.reset)), el('p'), save);
 };
 function open(x){ tab = x; say(''); draw(); scrollTo(0,0); }
 function draw(){
