@@ -10,6 +10,7 @@ num:['Usta raqami','Номер мастера','Mechanic’s number'],copy:['Raq
 deal:['Aksiya','Акция','Offer'],news:['Aksiya xabarlari','Сообщения об акциях','Promo messages'],on:['yoqilgan','включены','on'],off:['o‘chirilgan','выключены','off'],
 auth:['Bot tasdiqlanmadi: ilovani botdan qayta oching yoki BOT_TOKEN ni tekshiring.','Бот не подтверждён: откройте приложение из бота заново или проверьте BOT_TOKEN.','Bot not verified: reopen the app from the bot, or check BOT_TOKEN.'],
 cta:['Navbat olish','Записаться','Book a visit'],
+cash:['Keshbek','Кешбэк','Cashback'],code:['Sizning kodingiz: ustaga ayting','Ваш код: назовите мастеру','Your code: tell the mechanic'],
 demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
 hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
 nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
@@ -51,7 +52,7 @@ async function call(body){
   try { j = await r.json(); } catch (e) { throw new Error(t('access')); }
   if (j.error) throw new Error(j.error === 'Ilovani botdan qayta oching.' ? t('auth') : j.error);
   outdated = !j.history;
-  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false};
+  return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false, code:j.code||'', cash:j.cash||0};
 }
 const REGIONS = ['85','01','10','20','25','30','40','50','60','70','75','80','90','95'];
 function plateValue(){
@@ -93,6 +94,9 @@ function oilCard(){
   }
   d.classList.add('hero'); return d;
 }
+function cashCard(){
+  return card(el('p',t('cash'),'dim'), el('p',Number(data.cash).toLocaleString('ru-RU')+' so‘m','big'), el('p',t('code'),'dim'), el('p',data.code,'big'));
+}
 function upcoming(){
   data.mine.forEach(b => {
     let armed = false;
@@ -113,6 +117,7 @@ const PAGES = {
     add(el('p',t('hello'))); add(oilCard());
     const b = el('button',t('cta'),'main cta',() => open('book')); b.prepend(icon('book')); add(b);
     upcoming();
+    if (data.code) add(cashCard());
     const g = el('div',null,'tiles');
     ['me','loc'].forEach(k => { const x = el('button',t(k),'',() => open(k)); x.prepend(icon(k)); g.append(x); });
     add(g);
@@ -145,6 +150,7 @@ const PAGES = {
   me(){
     const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user, h = lastOil();
     add(card(el('p',(u && u.first_name) || t('me'),'big'), el('p',[get('car'),plateValue()].filter(Boolean).join(' · ')), el('p',get('phone'))));
+    if (data.code) add(cashCard());
     add(oilCard());
     if (h) add(card(el('p',t('last'),'dim'), el('p',h.date,'big'), el('p',t('otype')+': '+(h.oilType||'—')), el('p',t('master')+': '+h.mechanic), callBtn()));
     else add(card(el('p',t('master'),'dim'), el('p',data.config.mechanic,'big'), callBtn()));
