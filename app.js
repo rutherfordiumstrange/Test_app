@@ -8,6 +8,8 @@ access:['Google skript javob bermadi. Ruxsat: Anyone bo‘lishi kerak.','Скр�
 old:['Google skript eski. Yangi versiyani joylang.','Скрипт Google устарел. Опубликуйте новую версию.','The Google script is out of date. Publish a new version.'],
 num:['Usta raqami','Номер мастера','Mechanic’s number'],copy:['Raqamni nusxalash','Скопировать номер','Copy number'],copied:['Nusxalandi','Скопировано','Copied'],contact:['Raqamni chatga yuborish','Прислать номер в чат','Send number to my chat'],
 deal:['Aksiya','Акция','Offer'],news:['Aksiya xabarlari','Сообщения об акциях','Promo messages'],on:['yoqilgan','включены','on'],off:['o‘chirilgan','выключены','off'],
+auth:['Bot tasdiqlanmadi: ilovani botdan qayta oching yoki BOT_TOKEN ni tekshiring.','Бот не подтверждён: откройте приложение из бота заново или проверьте BOT_TOKEN.','Bot not verified: reopen the app from the bot, or check BOT_TOKEN.'],
+cta:['Navbat olish','Записаться','Book a visit'],
 demo:['Sinov rejimi: ustaxonaga ulanmagan.','Демо-режим: сервис не подключён.','Demo mode: not connected to the shop.'],
 hello:['Assalomu alaykum!','Здравствуйте!','Welcome!'],next:['Keyingi moy almashtirish','Следующая замена масла','Next oil change'],last:['Oxirgi moy almashtirish','Последняя замена масла','Last oil change'],
 nodata:['Birinchi tashrifdan so‘ng shu yerda ko‘rinadi.','Появится после первого визита.','Shown after your first visit.'],days:['kun qoldi','дн. осталось','days left'],late:['Vaqti keldi','Пора менять','It is due now'],
@@ -47,7 +49,7 @@ async function call(body){
   let r, j;
   try { r = await fetch(API,{method:'POST',body:JSON.stringify({...body,initData:tg?tg.initData:''})}); } catch (e) { throw new Error(t('err')); }
   try { j = await r.json(); } catch (e) { throw new Error(t('access')); }
-  if (j.error) throw new Error(j.error);
+  if (j.error) throw new Error(j.error === 'Ilovani botdan qayta oching.' ? t('auth') : j.error);
   outdated = !j.history;
   return {config:{...DEFAULT,...j.config}, taken:j.taken||[], mine:j.mine||[], history:j.history||[], promo:j.promo||'', promoOn:j.promoOn!==false};
 }
@@ -80,11 +82,16 @@ const icon = k => { const P = {home:'M3 11l9-8 9 8v10h-6v-6H9v6H3z',book:'M4 5h1
   p.setAttribute('d',P[k]); s.append(p); return s; };
 const lastOil = () => data.history.find(h => h.oil);
 function oilCard(){
-  const h = lastOil();
-  if (!h) return card(el('p',t('next'),'dim'), el('p',t('nodata')));
-  const due = new Date(h.date+'T12:00'); due.setDate(due.getDate()+data.config.oilReminderDays);
-  const left = Math.ceil((due-Date.now())/864e5);
-  return card(el('p',t('next'),'dim'), el('p',iso(due),'big'), el('p', left > 0 ? left+' '+t('days') : t('late')));
+  const h = lastOil(); let d;
+  if (!h) d = card(el('p',t('next'),'dim'), el('p',t('nodata'),'big'));
+  else {
+    const total = data.config.oilReminderDays, due = new Date(h.date+'T12:00'); due.setDate(due.getDate()+total);
+    const left = Math.ceil((due-Date.now())/864e5), bar = el('div',null,'bar'), fill = el('i');
+    fill.style.width = Math.max(0,Math.min(100,(total-left)/total*100))+'%'; bar.append(fill);
+    const count = el('p'); if (left > 0) count.append(el('span',String(left),'num'), ' '+t('days')); else count.append(el('span',t('late'),'big'));
+    d = card(el('p',t('next'),'dim'), count, bar, el('p',iso(due)+(h.oilType ? ' · '+h.oilType : '')));
+  }
+  d.classList.add('hero'); return d;
 }
 function upcoming(){
   data.mine.forEach(b => {
@@ -103,10 +110,14 @@ function upcoming(){
 }
 const PAGES = {
   home(){
-    add(card(el('p',t('hello'),'big'), el('p',data.config.mechanic)), oilCard()); if (data.promo) add(card(el('p',t('deal'),'dim'), el('p',data.promo))); upcoming();
+    add(el('p',t('hello'))); add(oilCard());
+    const b = el('button',t('cta'),'main cta',() => open('book')); b.prepend(icon('book')); add(b);
+    upcoming();
     const g = el('div',null,'tiles');
-    ['book','me','loc','call'].forEach(k => { const b = el('button',t(k),k==='book'?'main':'',() => open(k)); b.prepend(icon(k)); g.append(b); });
+    ['me','loc'].forEach(k => { const x = el('button',t(k),'',() => open(k)); x.prepend(icon(k)); g.append(x); });
     add(g);
+    if (data.promo) { const o = card(el('p',t('deal'),'dim'), el('p',data.promo)); o.classList.add('offer'); add(o); }
+    add(el('p'), callBtn());
   },
   book(){
     const c = data.config, now = new Date(), dots = el('div',null,'dots');
@@ -155,7 +166,6 @@ async function submit(btn){
   const q = {action:'book', ...sel, car:get('car').trim(), plate:plateValue(), phone:get('phone').trim()};
   if (!q.car || !q.phone) return say(t('need'));
   if (!q.plate) return say(t('badplate'));
-  if (!ready) return say(t('err'));
   btn.disabled = true; say(t('wait'));
   try {
     if (API) data = await call(q);
